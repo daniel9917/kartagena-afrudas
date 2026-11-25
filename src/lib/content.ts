@@ -8,7 +8,7 @@ export const BRAND = {
   },
   tiktok: {
     // Etiqueta legacy solicitada; el enlace apunta al perfil confirmado.
-    label: "Kartagina_afrudas",
+    label: "Kartagena_afrudas",
     href: "https://www.tiktok.com/@kartagena_afrudas?lang=en",
   },
 } as const;

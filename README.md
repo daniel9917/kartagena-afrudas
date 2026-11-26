@@ -62,7 +62,7 @@ Todos los enlaces se construyen en `src/lib/whatsapp.ts` con `https://wa.me/5730
 ## Estructura
 
 ```
-src/app/                 páginas: /, /linea-creacion, /linea-cuidado, /memoria-y-raiz, /contacto
+src/app/                 páginas: /, /linea-creacion, /linea-cuidado, /memoria-y-raiz, /nosotrxs, /contacto
 src/components/          header, footer, tarjetas, filtros, booking, formulario
 src/lib/content.ts       todo el copy en un solo lugar
 src/app/globals.css      tokens, tipografía, estados UI, responsive
@@ -74,5 +74,5 @@ scripts/prepare-assets.mjs
 1. Definir `NEXT_PUBLIC_SITE_URL` con el dominio final (sitemap, robots, canonical y OG).
 2. Sustituir el catálogo de ejemplo por piezas reales; ahora se muestran las seis categorías exactas como tarjetas filtrables.
 3. Añadir fotografía real y revisar textos alternativos.
-4. Ejecutar Lighthouse y el checklist de QA (320/360/390/768/1024/1440 px, teclado, lectores de pantalla, enlaces WA en móvil). Estado actual: las cinco páginas tienen 1.00 en accesibilidad, buenas prácticas y SEO en el audit de Lighthouse sin emular dispositivo; `npm run check:mobile` pasa sin problemas en 360 y 390 px.
+4. Ejecutar Lighthouse y el checklist de QA (320/360/390/768/1024/1440 px, teclado, lectores de pantalla, enlaces WA en móvil). Estado actual: las páginas auditadas tienen 1.00 en accesibilidad, buenas prácticas y SEO en el audit de Lighthouse sin emular dispositivo; `npm run check:mobile` pasa sin problemas en 360 y 390 px.
 5. Desplegar con `npm run build` en Vercel/Netlify o cualquier host con Node 20+.

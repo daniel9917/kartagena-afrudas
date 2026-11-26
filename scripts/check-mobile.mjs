@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 
 const port = 3100;
 const base = `http://localhost:${port}`;
-const routes = ["/", "/linea-creacion", "/linea-cuidado", "/memoria-y-raiz", "/contacto"];
+const routes = ["/", "/linea-creacion", "/linea-cuidado", "/memoria-y-raiz", "/nosotrxs", "/contacto"];
 const viewports = [
   { width: 360, height: 740, name: "360x740" },
   { width: 390, height: 844, name: "390x844" },

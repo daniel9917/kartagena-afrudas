@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/linea-creacion",
     "/linea-cuidado",
     "/memoria-y-raiz",
+    "/nosotrxs",
     "/contacto",
   ].map((route) => ({
     url: `${base}${route}`,

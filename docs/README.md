@@ -12,14 +12,14 @@ Continuity guide for whoever picks up the site. It records what has been built, 
 2. **Brand pipeline** — `logo/logo.png` (894×959, flat sage `#C8D2C0`) was analyzed, never modified. `scripts/prepare-assets.mjs` produces transparent/sage/monochrome lockups, isotypes, favicons, OG image, and `src/app/icon.png` / `src/app/apple-icon.png` in `public/assets/brand/`.
 3. **Design system** — color tokens, type scale, spacing, radii, surfaces, button states, focus ring, and reduced-motion support in `src/app/globals.css`.
 4. **Typography** — Fraunces (display), Plus Jakarta Sans (body), Courier Prime (craft notes) via `next/font/google` in `src/app/layout.tsx`.
-5. **Five pages + 404** — `/`, `/linea-creacion`, `/linea-cuidado`, `/memoria-y-raiz`, `/contacto`, `src/app/not-found.tsx`. All statically prerendered.
+5. **Six pages + 404** — `/`, `/linea-creacion`, `/linea-cuidado`, `/memoria-y-raiz`, `/nosotrxs`, `/contacto`, `src/app/not-found.tsx`. All statically prerendered.
 6. **Shared components** — sticky header with accessible mobile drawer, footer, floating WhatsApp button, line cards, 3-step section, CTA band, filterable catalog, booking planner, contact form.
 7. **Copy** — all Spanish text centralized in `src/lib/content.ts`, with the requested orthography corrections applied.
 8. **WhatsApp** — every CTA goes through `src/lib/whatsapp.ts` to `https://wa.me/573003230109` with URL-encoded pre-filled messages.
 9. **SEO** — metadata, Open Graph/Twitter, canonical URLs, `sitemap.ts`, `robots.ts`, generated icons.
 10. **Contrast fixes** — both required fixes applied (see §4).
 11. **Logo/icon fix** — the isotype crop originally cut the bottom third of the braided heart; it was re-cropped to the full 864×864 bounds, then given 60px transparent clear space and versioned to `v2` so the nav icon no longer looks clipped (see §6).
-12. **QA** — production build passes; Lighthouse 1.00 in accessibility/best practices/SEO on all five pages; automated mobile checks pass at 360×740 and 390×844.
+12. **QA** — production build passes; Lighthouse 1.00 in accessibility/best practices/SEO on the previously audited pages; automated mobile checks pass at 360×740 and 390×844.
 
 ---
 
@@ -142,6 +142,7 @@ Never introduce small cream text on `#B55A2A` or small ochre text on cream.
 | `/linea-creacion` | Six filterable category cards with WhatsApp enquiry links |
 | `/linea-cuidado` | Six service cards; select one and the booking planner opens WhatsApp with a pre-filled message |
 | `/memoria-y-raiz` | Manifesto with full logo artwork and pull quote |
+| `/nosotrxs` | Poem in a braided layout and cards for the people who shape Kartagena Afrudas, with portrait placeholders |
 | `/contacto` | Channel cards (Instagram, TikTok, WhatsApp) and contact form that composes a WhatsApp message |
 
 The catalog shows the six **exact categories** as example cards; no product names or prices were invented. Replace with real photography/products when available.
@@ -168,7 +169,7 @@ Rendered verification: at a 390px viewport the `.brand-mark` is 44×44 with the 
 
 ## 7. Verification performed
 
-- `npm run build` → compiled successfully, TypeScript clean, 11 static routes generated.
+- `npm run build` → compiled successfully, TypeScript clean, 12 static routes generated.
 - Lighthouse (no device emulation) → **1.00 accessibility / best practices / SEO** on `/`, `/linea-creacion`, `/linea-cuidado`, `/memoria-y-raiz`, `/contacto`. Earlier failures (CTA band contrast, dark-surface field hint, small footer links) were fixed.
 - `npm run check:mobile` → passes at 360×740 and 390×844: no horizontal overflow, single-column layouts, visible menu button, no desktop nav, no targets under 44px, no JS errors, drawer opens and closes with Escape.
 - Browser interaction checks → filter chips update the grid and status, booking selection enables the WhatsApp submit and produces the correct `wa.me` URL, contact channels resolve to the exact supplied URLs, all 4 home WA links use `+57`.

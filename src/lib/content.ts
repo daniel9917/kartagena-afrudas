@@ -18,6 +18,7 @@ export const NAV_LINKS = [
   { label: "Línea Creación", href: "/linea-creacion" },
   { label: "Línea Cuidado", href: "/linea-cuidado" },
   { label: "Memoria y Raíz", href: "/memoria-y-raiz" },
+  { label: "Nosotrxs", href: "/nosotrxs" },
   { label: "Contacto", href: "/contacto" },
 ] as const;
 
@@ -91,8 +92,79 @@ export const MANIFESTO = {
   misionEyebrow: "Propósito"
 } as const;
 
-export const NOSOTRXS = {
+export type Person = {
+  name: string;
+  role: string;
+  aboutMe: string;
+  portrait: string | null;
+};
 
+export const NOSOTRXS: {
+  title: string;
+  eyebrow: string;
+  intro: string;
+  poemaEyebrow: string;
+  poemaHeading: string;
+  poemaIntro: string;
+  poemaCaption: string;
+  personasEyebrow: string;
+  personasHeading: string;
+  personasIntro: string;
+  equipo: readonly Person[];
+  poemLines: readonly string[];
+} = {
+  title: "Nosotrxs",
+  eyebrow: "Kartagena Afrudas",
+  intro:
+    "Somos manos, memoria, cuidado, tejido... Somos risas, creatividad, esfuerzo, preguntas... Somos aprendizajes, enseñanzas, historias, compartires...",
+  poemaEyebrow: "**********************************",
+  poemaHeading: "Miradas que se reconocen.",
+  poemaIntro: "_-**_-**_-**_-**<< - * - >> **-_**-_**-_**-__-**_-**_-**_-**<< - * - >> **-_**-_**-_**-__-**_-**_-**_-**<< - * - >> **-_**-_**-_**-__-**_-**_-**_-**<< - * - >> **-_**-_**-_**-__-**_-**_-**_-**<< - * - >> **-_**-_**-_**-__-**_-**_-**_-**<< - * - >> **-_**-_**-_**-__-**_-**_-**_-**<< - * - >> **-_**-_**-_**-_",
+  poemaCaption: "Kartagena Afrudas",
+  personasEyebrow: "Quienes conforman",
+  personasHeading: "Manos que sostienen la raíz.",
+  personasIntro:
+    "Conoce a lxs personas que trenzamos, tejemos, cuidamos y compartimos saberes.",
+  equipo: [
+    {
+      name: "Andre - Lula",
+      role: "Trenzado y cuidado capilar",
+      aboutMe:
+        "Acompaña cada sesión con escucha, paciencia y saberes heredados. Su trabajo une el cuidado del cabello con la memoria de cada trenza.",
+      portrait: null,
+    },
+    {
+      name: "Juanx",
+      role: "Tejido y bordado",
+      aboutMe:
+        "Convierte hilo, lana y tela en piezas que guardan historias. Cada puntada es una forma de recordar y de crear comunidad.",
+      portrait: null,
+    },
+    {
+      name: "Rafaela",
+      role: "Diseño y piezas textiles",
+      aboutMe:
+        "Diseña objetos cotidianos con formas, colores y texturas que dialogan con la raíz. Busca que lo hecho a mano tenga un lugar en la vida diaria.",
+      portrait: null,
+    },
+    {
+      name: "Yesenia",
+      role: "Acompañamiento y talleres",
+      aboutMe:
+        "Comparte conocimientos con cercanía y crea espacios donde cada persona pueda aprender, preguntar y crear con confianza.",
+      portrait: null,
+    },
+  ],
+  poemLines: [
+    "Mira lo que somos.",
+    "Mira lo que sabemos.",
+    "Mira lo que creamos.",
+    "Mira nuestra belleza.",
+    "Mira nuestras historias.",
+    "Mira nuestras manos.",
+    "Mira nuestros cabellos.",
+    "Mira nuestra memoria.",
+  ],
 } as const;
 
 export const STEPS = [

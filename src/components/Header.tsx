@@ -83,7 +83,7 @@ export function Header() {
           ))}
         </nav>
 
-        <a className="btn btn--primary btn--sm header-wa" href={waHref} target="_blank" rel="noopener noreferrer">
+        <a className="btn btn--light btn--sm header-wa" href={waHref} target="_blank" rel="noopener noreferrer">
           WhatsApp
         </a>
 

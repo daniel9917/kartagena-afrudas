@@ -3,6 +3,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { PageHero } from "@/components/PageHero";
 import { BRAND, FOOTER, HERO } from "@/lib/content";
 import { whatsappUrl } from "@/lib/whatsapp";
+import { CtaBand } from "@/components/CtaBand";
 
 export const metadata: Metadata = {
   title: "Contacto",

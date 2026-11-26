@@ -22,6 +22,9 @@ export const NAV_LINKS = [
 ] as const;
 
 export const HERO = {
+  // title: "Espacio vivo, afrocentrado y diverso.",
+  // subtitle:
+    // "Kartagena Afrudas es un estilo de vida afrocentrado; somos un espacio vivo que reivindica y reconoce la diversidad de las experiencias y vivencias negras. Reconocemos lx cuerpx negrx como territorio que merece cuidado y respeto.",
   title: "Cuidado que empieza en la raíz.",
   subtitle:
     "Resguardamos memoria y ancestralidad. Llevamos el lenguaje de las trenzas al tejido, al bordado y a la moda.",
@@ -83,6 +86,13 @@ export const MANIFESTO = {
   heading: "Resguardamos Memoria y Ancestralidad",
   body: "En Kartagena Afrudas entendemos cada trenza, cada puntada y cada ritual como un archivo vivo. Llevamos el lenguaje de las trenzas al tejido, al bordado y a la moda, uniendo oficio artesanal y cuidado capilar para celebrar la raíz, el territorio y la autonomía de quienes crean y habitan su propio cuerpo.",
   quote: "cada trenza, cada puntada y cada ritual como un archivo vivo.",
+  mision: "Kartagena Afrudas busca crear espacios, experiencias y productos que reconozcan, celebren y fortalezcan las vivencias afrocentradas a través del cuidado, el arte, el tejido, el trenzado, los saberes, la memoria y la creación colectiva. Un espacio vivo donde puedas sentirte segurx, reconocidx y conectadx contigo mismx y con tus raíces.",
+  misionHeading: "Misión",
+  misionEyebrow: "Propósito"
+} as const;
+
+export const NOSOTRXS = {
+
 } as const;
 
 export const STEPS = [

@@ -81,12 +81,15 @@ public/assets/
 | `--cream` | `#F3E3D0` | Page background, cream text on dark surfaces |
 | `--terracotta` | `#B55A2A` | Brand accents, **large** primary CTA backgrounds only |
 | `--terracotta-deep` | `#8C3F1C` | Small text, chips, hover states, CTA band background |
+| `--clay-deep` | `#5E2B1D` | Sticky header background |
 | `--espresso` | `#3B2313` | Primary text, dark inverse surfaces |
 | `--ochre` | `#D49A3A` | Badges, lines, focus ring, non-text decoration |
 | `--red` | `#A6261E` | Reserved accent |
 | `--sage` | `#C7CEBE` | Alternate surface, original logo background |
 
-Semantic tokens: `--surface-page`, `--surface-alt`, `--surface-inverse`, `--text-primary`, `--text-on-dark`, `--focus-ring`, `--border-subtle`.
+Semantic tokens: `--surface-page`, `--surface-alt`, `--surface-inverse`, `--header-bg`, `--header-text`, `--header-accent`, `--text-primary`, `--text-on-dark`, `--focus-ring`, `--border-subtle`.
+
+The sticky header uses `--header-bg` (clay-deep) with `--header-text` (cream) and `--header-accent` (ochre) for the active nav underline. The compact WhatsApp CTA uses `.btn--light` on the dark header.
 
 ### 4.2 Typography
 
@@ -116,6 +119,7 @@ Semantic tokens: `--surface-page`, `--surface-alt`, `--surface-inverse`, `--text
 
 1. **Fix A** — small text/chips/hover states use `--terracotta-deep` (`#8C3F1C`): 5.88:1 on cream, 4.57:1 on sage. `.eyebrow`, `.craft-note`, `.filter-chip`, small primary buttons, and the whole `.cta-band` use it. The `.booking .field-hint` uses ochre on espresso.
 2. **Fix B** — primary CTAs keep brand `--terracotta` `#B55A2A` **only** with a cream label at `19px / 700` (`--text-cta`), which passes AA as large text (3.75:1). Do not shrink that label or put small cream text on brand terracotta.
+3. **Header** — clay-deep/cream is 9.08:1 and clay-deep/ochre is 4.61:1, so the warm dark header keeps strong contrast over cream and sage sections.
 
 Never introduce small cream text on `#B55A2A` or small ochre text on cream.
 
@@ -126,6 +130,7 @@ Never introduce small cream text on `#B55A2A` or small ochre text on cream.
 - Voice: warm, ancestral, handmade, direct. Short invitations to write or book; avoid inventing product names or claims.
 - Social display labels are legacy on purpose: Instagram `@Kartagenaafrudas`, TikTok `Kartagina_afrudas`; URLs are `https://www.instagram.com/kartagenaafrudas/` and `https://www.tiktok.com/@kartagena_afrudas?lang=en`. WhatsApp display `3003230109` → `https://wa.me/573003230109`.
 - Change copy in `src/lib/content.ts`, never hard-code it in components.
+- The `/memoria-y-raiz` Misión section reads `MANIFESTO.misionEyebrow`, `MANIFESTO.misionHeading`, and `MANIFESTO.mision` from that file.
 
 ---
 

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CartButton } from "@/components/cart/CartButton";
 import { BRAND, NAV_LINKS } from "@/lib/content";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -82,6 +83,8 @@ export function Header() {
             </Link>
           ))}
         </nav>
+
+        <CartButton />
 
         <a className="btn btn--light btn--sm header-wa" href={waHref} target="_blank" rel="noopener noreferrer">
           WhatsApp

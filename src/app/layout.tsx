@@ -4,6 +4,8 @@ import "@/app/globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CartProvider } from "@/components/cart/CartProvider";
 import { BRAND, FOOTER } from "@/lib/content";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -68,9 +70,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#contenido">
           Saltar al contenido
         </a>
-        <Header />
-        <main id="contenido">{children}</main>
-        <Footer />
+        <CartProvider>
+          <Header />
+          <main id="contenido">{children}</main>
+          <Footer />
+          <CartDrawer />
+        </CartProvider>
         <WhatsAppButton href={whatsappUrl()} />
       </body>
     </html>

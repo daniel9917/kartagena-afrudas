@@ -64,7 +64,7 @@ export function validateCheckoutDetails(
 }
 
 export function validatePaymentMethod(value: unknown): value is PaymentMethod {
-  return value === "card" || value === "bank-transfer";
+  return value === "card" || value === "bank-transfer" || value === "nequi";
 }
 
 export function validateCart(
@@ -111,6 +111,7 @@ export function validateCart(
       color: line.color,
       name: product.name,
       unitPriceCop: product.priceCop,
+      lineTotalCop: lineTotal,
     });
   }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/CtaBand";
 import { PageHero } from "@/components/PageHero";
 import { ProductCatalog } from "@/components/products/ProductCatalog";
-import { mockRepository } from "@/lib/commerce/mock-repository";
+import { catalogRepository } from "@/lib/commerce/catalog-repository";
 import { LINES } from "@/lib/content";
 
 const data = LINES.creacion;
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function LineaCreacionPage() {
-  const categories = await mockRepository.listCategories("creacion");
-  const products = await mockRepository.listProducts({ line: "creacion" });
+  const categories = await catalogRepository.listCategories("creacion");
+  const products = await catalogRepository.listProducts({ line: "creacion" });
 
   return (
     <>

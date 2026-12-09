@@ -1,10 +1,12 @@
-import { mockRepository } from "@/lib/commerce/mock-repository";
-import { paymentGateway } from "@/lib/commerce/payment-gateway";
+import { orderRepository } from "@/lib/commerce/order-repository";
 import type { CheckoutInput, CheckoutResult } from "@/lib/commerce/types";
 import {
   validateCheckoutDetails,
   validatePaymentMethod,
 } from "@/lib/commerce/validation";
+import { buildWompiCheckoutUrl } from "@/lib/payments/wompi";
+
+const ORDER_EXPIRATION_MS = 30 * 60 * 1000;
 
 export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> {
   const fieldErrors = validateCheckoutDetails(input.customer);
@@ -28,23 +30,18 @@ export async function placeOrder(input: CheckoutInput): Promise<CheckoutResult> 
   }
 
   try {
-    const quote = await mockRepository.quoteCart(input.cart);
-    const payment = await paymentGateway.createPayment({
-      amountCop: quote.totalCop,
-      currency: "COP",
-      method: input.paymentMethod,
-      customer: input.customer,
+    const order = await orderRepository.createPendingOrder({
       cart: input.cart,
-    });
-
-    const order = await mockRepository.createOrder({
-      lines: quote.lines,
       customer: input.customer,
       paymentMethod: input.paymentMethod,
-      paymentReference: payment.providerReference,
+      expiresAt: new Date(Date.now() + ORDER_EXPIRATION_MS),
     });
 
-    return { ok: true, orderId: order.id, message: "order created" };
+    return {
+      ok: true,
+      orderId: order.id,
+      redirectUrl: buildWompiCheckoutUrl(order),
+    };
   } catch (error) {
     return {
       ok: false,

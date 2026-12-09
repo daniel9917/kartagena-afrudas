@@ -1,14 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { submitOrderAction } from "@/lib/commerce/actions";
 import { formatCop } from "@/lib/format";
-
-type CheckoutFormProps = {
-  onSuccess: () => void;
-};
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -19,19 +14,16 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
-  const router = useRouter();
-  const { items, subtotalCop, clear } = useCart();
+export function CheckoutForm() {
+  const { items, subtotalCop, clear, closeCart } = useCart();
   const [state, formAction, isPending] = useActionState(submitOrderAction, null);
-  const handledOrderId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!state?.ok || handledOrderId.current === state.orderId) return;
-    handledOrderId.current = state.orderId;
+    if (!state?.ok) return;
     clear();
-    onSuccess();
-    router.refresh();
-  }, [state, clear, onSuccess, router]);
+    closeCart();
+    window.location.assign(state.redirectUrl);
+  }, [state, clear, closeCart]);
 
   const errors = state && !state.ok ? state.fieldErrors ?? {} : {};
   const cartPayload = JSON.stringify(
@@ -98,7 +90,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
         </div>
 
         <div className="field">
-          <label htmlFor="checkout-payment">Método de pago</label>
+          <label htmlFor="checkout-payment">Método de pago preferido</label>
           <select
             id="checkout-payment"
             name="paymentMethod"
@@ -112,13 +104,18 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
             <option value="" disabled>
               Selecciona una opción
             </option>
-            <option value="card">Tarjeta</option>
-            <option value="bank-transfer">Transferencia</option>
+            <option value="card">Tarjeta de crédito o débito</option>
+            <option value="bank-transfer">PSE / transferencia bancaria</option>
+            <option value="nequi">Nequi</option>
           </select>
           <FieldError
             id="checkout-payment-error"
             message={errors.paymentMethod}
           />
+          <span className="field-hint">
+            El pago se procesa en Wompi. Allí podrás confirmar el método
+            disponible.
+          </span>
         </div>
 
         <div className="field checkout-form__address">
@@ -146,7 +143,7 @@ export function CheckoutForm({ onSuccess }: CheckoutFormProps) {
           className="btn btn--primary"
           disabled={isPending || items.length === 0}
         >
-          {isPending ? "Procesando…" : "Pagar"}
+          {isPending ? "Redirigiendo…" : "Pagar con Wompi"}
         </button>
       </div>
     </form>

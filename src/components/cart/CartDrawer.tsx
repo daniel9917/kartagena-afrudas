@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { CheckoutForm } from "@/components/cart/CheckoutForm";
 import { useCart } from "@/components/cart/CartProvider";
-import { OrderCreatedDialog } from "@/components/cart/OrderCreatedDialog";
 import { QuantityStepper } from "@/components/QuantityStepper";
 import { formatCop } from "@/lib/format";
 
@@ -18,12 +17,8 @@ export function CartDrawer() {
     setQuantity,
     removeItem,
   } = useCart();
-  const [orderCreatedOpen, setOrderCreatedOpen] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  const showOrderCreated = useCallback(() => setOrderCreatedOpen(true), []);
-  const hideOrderCreated = useCallback(() => setOrderCreatedOpen(false), []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -155,14 +150,13 @@ export function CartDrawer() {
                 <p className="cart-drawer__subtotal">
                   Subtotal: <strong>{formatCop(subtotalCop)}</strong>
                 </p>
-                <CheckoutForm onSuccess={showOrderCreated} />
+                <CheckoutForm />
               </>
             )}
           </aside>
         </div>
       )}
 
-      <OrderCreatedDialog open={orderCreatedOpen} onClose={hideOrderCreated} />
     </>
   );
 }

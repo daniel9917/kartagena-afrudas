@@ -70,36 +70,38 @@ export type CheckoutDetails = {
   address: string;
 };
 
-export type PaymentMethod = "card" | "bank-transfer";
+export type PaymentMethod = "card" | "bank-transfer" | "nequi";
 
-export type PaymentIntentInput = {
-  amountCop: number;
-  currency: "COP";
-  method: PaymentMethod;
-  customer: CheckoutDetails;
-  cart: CartLineInput[];
-};
-
-export type PaymentResult = {
-  status: "succeeded";
-  providerReference: string;
-  redirectUrl?: string;
-};
+export type OrderStatus =
+  | "PENDING_PAYMENT"
+  | "PAYMENT_CONFIRMED"
+  | "PAYMENT_FAILED"
+  | "COMPLETED"
+  | "CANCELLED";
 
 export type OrderItem = CartLineInput & {
   name: string;
   unitPriceCop: number;
+  lineTotalCop: number;
 };
 
 export type Order = {
   id: string;
+  reference: string;
   items: OrderItem[];
   totalCop: number;
+  currency: "COP";
   createdAt: string;
-  status: "confirmed";
+  status: OrderStatus;
   customer: CheckoutDetails;
-  paymentMethod: PaymentMethod;
-  paymentReference: string;
+  paymentMethod: PaymentMethod | null;
+  provider: "wompi";
+  providerTransactionId: string | null;
+  providerStatus: string | null;
+  providerPaymentMethod: string | null;
+  paidAt: string | null;
+  sellerNotifiedAt: string | null;
+  expiresAt: string | null;
 };
 
 export type CartQuote = {
@@ -107,11 +109,11 @@ export type CartQuote = {
   totalCop: number;
 };
 
-export type CreateOrderInput = {
-  lines: OrderItem[];
+export type CreatePendingOrderInput = {
+  cart: CartLineInput[];
   customer: CheckoutDetails;
   paymentMethod: PaymentMethod;
-  paymentReference: string;
+  expiresAt: Date;
 };
 
 export type CheckoutInput = {
@@ -125,7 +127,7 @@ export type CheckoutFieldErrors = Partial<
 >;
 
 export type CheckoutResult =
-  | { ok: true; orderId: string; message: "order created" }
+  | { ok: true; orderId: string; redirectUrl: string }
   | {
       ok: false;
       message: string;

@@ -4,21 +4,100 @@ Sitio responsive construido con Next.js (App Router), TypeScript y Tailwind CSS 
 
 Para continuar el trabajo, consulta la guía completa en [`docs/README.md`](docs/README.md): qué se ha hecho, guías de estilo, pipelines de arte, pasos de QA y tareas pendientes antes de desplegar.
 
-## Ejecutar en local
+## Entornos sandbox y producción
+
+El proyecto usa dos archivos de entorno separados. Las plantillas sí se versionan; los archivos con secretos no.
+
+| Entorno | Plantilla | Archivo local | Wompi |
+| --- | --- | --- | --- |
+| Sandbox / local | `.env.sandbox.example` | `.env.sandbox` | `WOMPI_ENV=sandbox` |
+| Producción | `.env.prod.example` | `.env.prod` | `WOMPI_ENV=production` |
+
+`WOMPI_CHECKOUT_URL` define la URL base del checkout y por defecto es `https://checkout.wompi.co/p/`. La URL de regreso sigue saliendo de `NEXT_PUBLIC_SITE_URL` + `/checkout/result`.
+
+### Sandbox
 
 ```bash
 npm install
-npm run dev
+cp .env.sandbox.example .env.sandbox
+# completa .env.sandbox con las llaves de prueba
+npm run env:check:sandbox
+npm run db:deploy:sandbox
+npm run db:seed:sandbox
+npm run dev:sandbox
 ```
 
-Abre <http://localhost:3000>.
+Abre <http://localhost:3000>. El sitio funciona sin `DATABASE_URL` usando inventario estático, pero el checkout necesita la base de datos, Wompi y WhatsApp configurados.
 
-Para comprobar la versión de producción en local:
+### Producción
 
 ```bash
-npm run build
-npm start
+cp .env.prod.example .env.prod
+# completa .env.prod con las llaves reales y el dominio
+npm run env:check:prod
+npm run db:deploy:prod
+npm run db:seed:prod
+npm run build:prod
+npm run start:prod
 ```
+
+`npm run env:check:sandbox` y `npm run env:check:prod` listan las variables faltantes y advierten si `WOMPI_ENV` o el dominio no corresponden. Cada script (`dev:*`, `build:*`, `start:*`, `db:*`) carga su archivo `.env.<entorno>` antes de ejecutar Next.js o Prisma.
+
+Para ejecutar un comando arbitrario con un entorno:
+
+```bash
+npm run env:run -- sandbox prisma migrate status
+npm run env:run -- prod prisma migrate status
+```
+
+Nunca commitees `.env.sandbox` ni `.env.prod`.
+
+## Docker y Compose
+
+El proyecto incluye una imagen multi-stage (`Dockerfile`) con dos destinos: `runner` para la app y `migrator` para migraciones/seed. Los secretos no entran en la imagen porque `.dockerignore` excluye todos los `.env*`.
+
+### Sandbox
+
+```bash
+docker compose --env-file .env.sandbox up --build
+```
+
+Abre <http://localhost:3000>. Postgres queda expuesto en `localhost:5432` para poder usar `npm run db:studio:sandbox` desde el host. El servicio `migrate` aplica las migraciones y ejecuta el seed automáticamente antes de arrancar la app.
+
+### Producción
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+El compose de producción no expone Postgres y exige `POSTGRES_PASSWORD` y `NEXT_PUBLIC_SITE_URL` en `.env.prod`. Ajusta esos valores antes de desplegar.
+
+### Servicios opcionales
+
+```bash
+docker compose --env-file .env.sandbox --profile cron up -d
+docker compose -f docker-compose.prod.yml --env-file .env.prod --profile cron up -d
+```
+
+El perfil `cron` agrega un contenedor que llama una vez por hora a `/api/cron/release-expired-orders` con `CRON_SECRET`.
+
+Por defecto Compose usa el servicio `db`. Si quieres usar una base externa, define `DOCKER_DATABASE_URL` en el archivo de entorno correspondiente. `NEXT_PUBLIC_SITE_URL` se pasa como build arg: si cambias el dominio, reconstruye la imagen.
+
+Para detener todo:
+
+```bash
+docker compose down
+```
+
+`docker compose down -v` también elimina el volumen de Postgres y, por tanto, los datos.
+
+### Solución de problemas
+
+Si ves `password authentication failed for user "user"` o `Role "user" does not exist`, un proceso del host (`next dev`, Prisma Studio o un script de npm) está usando la URL de plantilla. Ajusta `DATABASE_URL` en `.env.sandbox` a las credenciales de Compose (`kartagena:kartagena_dev@localhost:5432/kartagena`). Los contenedores de Compose usan `db` internamente y no se ven afectados.
+
+Si ves `password authentication failed for user "kartagena"`, la contraseña guardada en el volumen de Postgres ya no coincide con `POSTGRES_PASSWORD`. En sandbox puedes recrear el volumen con `docker compose down -v` y volver a levantar; en producción cambia la contraseña del rol sin borrar datos.
+
+Usa `docker compose ps -a` para comprobar el estado: `migrate` debe terminar con código `0` y `app` debe quedar `Up`.
 
 Verificación responsive automatizada (360×740 y 390×844, con Chrome instalado en `C:/Program Files/Google/Chrome/Application/chrome.exe`):
 
@@ -71,8 +150,8 @@ scripts/prepare-assets.mjs
 
 ## Antes de desplegar
 
-1. Definir `NEXT_PUBLIC_SITE_URL` con el dominio final (sitemap, robots, canonical y OG).
+1. Completar `.env.prod` y definir `NEXT_PUBLIC_SITE_URL` con el dominio final (sitemap, robots, canonical, OG y redirect de Wompi).
 2. Sustituir el catálogo de ejemplo por piezas reales; ahora se muestran las seis categorías exactas como tarjetas filtrables.
 3. Añadir fotografía real y revisar textos alternativos.
 4. Ejecutar Lighthouse y el checklist de QA (320/360/390/768/1024/1440 px, teclado, lectores de pantalla, enlaces WA en móvil). Estado actual: las páginas auditadas tienen 1.00 en accesibilidad, buenas prácticas y SEO en el audit de Lighthouse sin emular dispositivo; `npm run check:mobile` pasa sin problemas en 360 y 390 px.
-5. Desplegar con `npm run build` en Vercel/Netlify o cualquier host con Node 20+.
+5. Ejecutar `npm run db:deploy:prod`, `npm run db:seed:prod` y `npm run build:prod`; desplegar en Vercel/Netlify o cualquier host con Node 20+.

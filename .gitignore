@@ -3,5 +3,10 @@ node_modules/
 out/
 .DS_Store
 *.log
-.env*.local
+.env
+.env.*
+!.env.sandbox.example
+!.env.prod.example
 next-env.d.ts
+
+*.tsbuildinfo

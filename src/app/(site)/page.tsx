@@ -19,6 +19,7 @@ export default function HomePage() {
         <div className="wrap hero__grid">
           <div className="hero__copy">
             <p className="eyebrow">{BRAND.name}</p>
+            {/* <h1 className="h1 hero__title">{HERO.title}</h1> */}
             <h1 className="h1 hero__title">{HERO.title}</h1>
             <p className="lead hero__subtitle">{HERO.subtitle}</p>
             <div className="hero__actions">
@@ -32,7 +33,9 @@ export default function HomePage() {
           </div>
           <div className="hero__art">
             <Image
-              src="/assets/brand/ka-primary-on-sage_v1.webp"
+              // src="/assets/brand/ka-primary-on-sage_v1.webp"
+              className="brand-art__image"
+              src="/assets/brand/ka-primary-transparent_v1.webp"
               alt="Símbolo de Kartagena Afrudas: corazón trenzado con bordado geométrico y el nombre de la marca"
               width={894}
               height={959}
@@ -75,6 +78,7 @@ export default function HomePage() {
           </div>
           <div className="manifesto__art">
             <Image
+              className="brand-art__image"
               src="/assets/brand/ka-isotype-transparent_v2.webp"
               alt="Isotype de Kartagena Afrudas: corazón trenzado simplificado"
               width={720}

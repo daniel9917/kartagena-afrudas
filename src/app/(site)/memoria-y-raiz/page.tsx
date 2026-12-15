@@ -36,12 +36,25 @@ export default function MemoriaYRaizPage() {
           </div>
           <div className="manifesto__art">
             <Image
-              src="/assets/brand/ka-primary-on-sage_v1.webp"
+              src="/assets/brand/ka-primary-transparent_v1.png"
               alt="Arte principal de Kartagena Afrudas con corazón trenzado, bordado geométrico y tipografía de la marca"
               width={894}
               height={959}
             />
           </div>
+        </div>
+      </section>
+
+      <section className="section surface-cream" aria-labelledby="mision">
+        <div className="wrap mision__grid">
+          <div className="mision__copy">
+            <p className="eyebrow">{MANIFESTO.misionEyebrow}</p>
+            <h2 className="h2" id="mision">
+              {MANIFESTO.misionHeading}
+            </h2>
+            <p className="lead">{MANIFESTO.mision}</p>
+          </div>
+          <div className="mision__mark" aria-hidden="true" />
         </div>
       </section>
 

@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_CONFIRMED
+  PAYMENT_FAILED
+  COMPLETED
+  CANCELLED
+}
+
+enum UserRole {
+  ADMIN
+  MOD
+}
+
+enum ProductStatus {
+  active
+  draft
+  archived
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         UserRole
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  createdBy    User?     @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers User[]    @relation("UserCreatedBy")
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Product {
+  id              String        @id
+  slug            String        @unique
+  line            String        @default("creacion")
+  categoryId      String
+  name            String
+  description     String
+  materials       String[]
+  availableColors Json
+  priceCop        Int
+  imageUrl        String?
+  imageAlt        String
+  status          ProductStatus @default(active)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  inventoryItem InventoryItem?
+
+  @@index([line, status])
+  @@index([categoryId])
+}
+
+model Order {
+  id                    String      @id @default(uuid())
+  reference             String      @unique
+  status                OrderStatus @default(PENDING_PAYMENT)
+  customerName          String
+  customerEmail         String
+  customerPhone         String
+  customerAddress       String
+  totalCop              Int
+  currency              String      @default("COP")
+  paymentPreference     String?
+  provider              String      @default("wompi")
+  providerTransactionId String?     @unique
+  providerStatus        String?
+  providerPaymentMethod String?
+  paidAt                DateTime?
+  sellerNotifiedAt      DateTime?
+  notificationError     String?
+  stockReserved         Boolean     @default(true)
+  expiresAt             DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  items OrderItem[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id           String  @id @default(uuid())
+  orderId      String
+  productId    String
+  name         String
+  color        String?
+  quantity     Int
+  unitPriceCop Int
+  lineTotalCop Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model PaymentEvent {
+  id             String    @id @default(uuid())
+  provider       String    @default("wompi")
+  transactionId  String
+  status         String
+  environment    String?
+  checksum       String    @unique
+  orderReference String?
+  payload        Json
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([transactionId])
+  @@index([orderReference])
+}
+
+model InventoryItem {
+  productId         String   @id
+  quantityAvailable Int
+  version           Int      @default(1)
+  updatedAt         DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}

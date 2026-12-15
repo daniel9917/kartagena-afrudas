@@ -48,6 +48,11 @@ export function Footer() {
                 ))}
               </ul>
             </nav>
+            <p style={{ marginTop: "1.25rem" }}>
+              <Link href="/admin/login" className="craft-note" style={{ color: "var(--ochre)" }}>
+                Acceso administrativo
+              </Link>
+            </p>
           </div>
         </div>
         <p className="footer-note">{FOOTER.note}</p>

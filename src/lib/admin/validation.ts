@@ -79,3 +79,39 @@ export function validateNewUserInput(input: { email: string; password: string })
   if (input.password.length < 8) errors.password = "La contraseña debe tener al menos 8 caracteres.";
   return errors;
 }
+
+export type AppointmentFormErrors = Partial<
+  Record<"name" | "type" | "scheduledAt" | "address" | "description", string>
+>;
+
+export function validateAppointmentInput(input: {
+  name: string;
+  type: string;
+  scheduledAt: string;
+  address: string;
+  description: string;
+  now?: Date;
+}) {
+  const errors: AppointmentFormErrors = {};
+  if (input.name.trim().length < 2) errors.name = "Escribe el nombre de la cita.";
+  if (input.type.trim().length < 2) errors.type = "Escribe el tipo de cita.";
+
+  if (!input.scheduledAt) {
+    errors.scheduledAt = "Selecciona fecha y hora.";
+  } else {
+    const date = new Date(input.scheduledAt);
+    if (Number.isNaN(date.getTime())) {
+      errors.scheduledAt = "Fecha y hora inválidas.";
+    } else {
+      const now = input.now ?? new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (date < startOfToday) {
+        errors.scheduledAt = "La cita debe ser hoy o una fecha futura.";
+      }
+    }
+  }
+
+  if (input.address.trim().length > 200) errors.address = "La dirección es demasiado larga.";
+  if (input.description.trim().length > 1000) errors.description = "La descripción es demasiado larga.";
+  return errors;
+}

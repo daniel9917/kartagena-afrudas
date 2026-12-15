@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { LoginForm } from "./LoginForm";
+
+export const metadata: Metadata = {
+  title: "Acceso administrativo",
+  robots: { index: false, follow: false },
+};
+
+type Props = { searchParams: Promise<{ next?: string }> };
+
+export default async function AdminLoginPage({ searchParams }: Props) {
+  const { next } = await searchParams;
+  return (
+    <main className="admin-login">
+      <div className="admin-login__card">
+        <Link href="/" className="admin-login__brand" aria-label="Volver al inicio">
+          <Image src="/assets/brand/ka-isotype-transparent_v2.webp" alt="" width={56} height={56} />
+        </Link>
+        <p className="eyebrow">Kartagena Afrudas</p>
+        <h1 className="h2" style={{ marginBottom: ".35rem" }}>Acceso administrativo</h1>
+        <p className="lead" style={{ marginBottom: 0 }}>Ingresa para gestionar el catálogo.</p>
+        <LoginForm nextPath={next?.startsWith("/admin") ? next : "/admin/products"} />
+        <p className="admin-login__back">
+          <Link href="/">← Volver al inicio</Link>
+        </p>
+      </div>
+    </main>
+  );
+}

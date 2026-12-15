@@ -1,13 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Courier_Prime, Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "@/app/globals.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { CartDrawer } from "@/components/cart/CartDrawer";
-import { CartProvider } from "@/components/cart/CartProvider";
 import { BRAND, FOOTER } from "@/lib/content";
-import { whatsappUrl } from "@/lib/whatsapp";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -66,18 +60,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" data-scroll-behavior="smooth" className={`${fraunces.variable} ${jakarta.variable} ${courier.variable}`}>
-      <body>
-        <a className="skip-link" href="#contenido">
-          Saltar al contenido
-        </a>
-        <CartProvider>
-          <Header />
-          <main id="contenido">{children}</main>
-          <Footer />
-          <CartDrawer />
-        </CartProvider>
-        <WhatsAppButton href={whatsappUrl()} />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

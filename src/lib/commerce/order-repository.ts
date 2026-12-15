@@ -14,17 +14,48 @@ import type {
 } from "@/lib/commerce/repository";
 import type {
   CartLineInput,
+  ColorOption,
   CreatePendingOrderInput,
   Order,
-  OrderItem,
   OrderStatus,
   PaymentMethod,
   Product,
 } from "@/lib/commerce/types";
 
-const products = new Map<string, Product>(
+const mockProductMap = new Map<string, Product>(
   mockProducts.map((product) => [product.id, structuredClone(product)]),
 );
+
+async function loadProductsForCart(ids: string[]): Promise<Map<string, Product>> {
+  if (isDatabaseConfigured()) {
+    try {
+      const rows = await prisma.product.findMany({ where: { id: { in: ids } } });
+      if (rows.length > 0) {
+        const map = new Map<string, Product>();
+        for (const row of rows) {
+          map.set(row.id, {
+            id: row.id,
+            slug: row.slug,
+            line: row.line as Product["line"],
+            categoryId: row.categoryId as Product["categoryId"],
+            name: row.name,
+            description: row.description,
+            materials: row.materials,
+            availableColors: Array.isArray(row.availableColors) ? (row.availableColors as ColorOption[]) : [],
+            priceCop: row.priceCop,
+            image: row.imageUrl,
+            imageAlt: row.imageAlt,
+            status: row.status as Product["status"],
+          });
+        }
+        return map;
+      }
+    } catch {
+      // fall back to mock data
+    }
+  }
+  return mockProductMap;
+}
 
 type OrderWithItems = Prisma.OrderGetPayload<{ include: { items: true } }>;
 type OrderItemRow = OrderWithItems["items"][number];
@@ -93,9 +124,10 @@ async function reserveStock(
     });
 
     if (result.count === 0) {
-      const product = products.get(productId);
+      const product = await tx.product.findUnique({ where: { id: productId }, select: { name: true } });
+      const fallback = mockProductMap.get(productId);
       throw new Error(
-        `No hay stock suficiente de ${product?.name ?? "una de las piezas"}. Actualiza tu carrito.`,
+        `No hay stock suficiente de ${product?.name ?? fallback?.name ?? "una de las piezas"}. Actualiza tu carrito.`,
       );
     }
   }
@@ -129,6 +161,7 @@ export const orderRepository: OrderRepository = {
   async quoteCart(cart: CartLineInput[]) {
     await ensureInventorySeeded();
     const inventory = await loadInventoryStrict();
+    const products = await loadProductsForCart(cart.map((item) => item.productId));
     const result = validateCart(cart, products, inventory);
     if (!result.ok) {
       throw new Error(result.message);
@@ -147,6 +180,30 @@ export const orderRepository: OrderRepository = {
     const reference = createReference();
 
     const created = await prisma.$transaction(async (tx) => {
+      const productRows = await tx.product.findMany({
+        where: { id: { in: input.cart.map((item) => item.productId) } },
+      });
+      const products = new Map<string, Product>(
+        productRows.map((row) => [row.id, {
+          id: row.id,
+          slug: row.slug,
+          line: row.line as Product["line"],
+          categoryId: row.categoryId as Product["categoryId"],
+          name: row.name,
+          description: row.description,
+          materials: row.materials,
+          availableColors: Array.isArray(row.availableColors) ? (row.availableColors as ColorOption[]) : [],
+          priceCop: row.priceCop,
+          image: row.imageUrl,
+          imageAlt: row.imageAlt,
+          status: row.status as Product["status"],
+        }]),
+      );
+      // fallback for environments where products were not seeded yet
+      if (products.size === 0) {
+        for (const [id, p] of mockProductMap) products.set(id, p);
+      }
+
       const inventoryRows = await tx.inventoryItem.findMany();
       const inventory = new Map(
         inventoryRows.map((row) => [

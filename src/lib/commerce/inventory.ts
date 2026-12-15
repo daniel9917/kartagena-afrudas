@@ -41,6 +41,10 @@ export async function loadInventorySafe(): Promise<Map<string, InventoryItem>> {
 }
 
 export async function ensureInventorySeeded(): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  const count = await prisma.inventoryItem.count();
+  if (count > 0) return;
+  // legacy fallback: seed from static catalog only when DB has no inventory rows
   await prisma.inventoryItem.createMany({
     data: initialInventory.map((item) => ({
       productId: item.productId,

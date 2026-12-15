@@ -15,6 +15,66 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum UserRole {
+  ADMIN
+  MOD
+}
+
+enum ProductStatus {
+  active
+  draft
+  archived
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         UserRole
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  createdBy    User?     @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers User[]    @relation("UserCreatedBy")
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Product {
+  id              String        @id
+  slug            String        @unique
+  line            String        @default("creacion")
+  categoryId      String
+  name            String
+  description     String
+  materials       String[]
+  availableColors Json
+  priceCop        Int
+  imageUrl        String?
+  imageAlt        String
+  status          ProductStatus @default(active)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  inventoryItem InventoryItem?
+
+  @@index([line, status])
+  @@index([categoryId])
+}
+
 model Order {
   id                    String      @id @default(uuid())
   reference             String      @unique
@@ -57,6 +117,7 @@ model OrderItem {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
+  @@index([productId])
 }
 
 model PaymentEvent {
@@ -80,4 +141,6 @@ model InventoryItem {
   quantityAvailable Int
   version           Int      @default(1)
   updatedAt         DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }

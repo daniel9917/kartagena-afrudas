@@ -46,6 +46,8 @@ services:
       <<: *app-environment
       PORT: "3000"
       HOSTNAME: 0.0.0.0
+    volumes:
+      - uploads-data:/app/uploads
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:

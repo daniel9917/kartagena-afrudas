@@ -27,7 +27,7 @@ npm run db:seed:sandbox
 npm run dev:sandbox
 ```
 
-Abre <http://localhost:3000>. El sitio funciona sin `DATABASE_URL` usando inventario estático, pero el checkout necesita la base de datos, Wompi y WhatsApp configurados.
+Abre <http://localhost:3000>. El sitio funciona sin `DATABASE_URL` usando inventario estático, pero el checkout necesita la base de datos, Wompi y WhatsApp configurados. El panel admin en `/admin/login` requiere `DATABASE_URL` y usuarios sembrados (seed).
 
 ### Producción
 
@@ -138,14 +138,32 @@ Los patrones geométricos de las tarjetas están en `public/assets/patterns/`. C
 
 Todos los enlaces se construyen en `src/lib/whatsapp.ts` con `https://wa.me/573003230109` y `encodeURIComponent`. Los mensajes prellenados están en `WA_MESSAGES` (`src/lib/content.ts`) y son microcopy funcional: revisarlos antes de publicar si quieres una redacción distinta.
 
+## Panel administrativo
+
+Rutas protegidas bajo `/admin` (login por sesión en cookie). Roles:
+
+- `ADMIN`: gestiona productos/stock, agenda citas y crea usuarios `MOD`.
+- `MOD`: gestiona productos/stock y agenda/consulta citas.
+
+Secciones:
+
+- `/admin/products` — CRUD de productos y stock.
+- `/admin/calendar` — calendario mensual (semana actual resaltada) + lista de próximas citas + formulario “Agendar cita”.
+- `/admin/users/new` — creación de usuarios MOD (solo ADMIN).
+
+### Citas (scheduling)
+
+Campos: nombre, tipo (texto libre), descripción (opcional), fecha/hora, dirección (opcional), usuario creador. La fecha debe ser hoy o futura (validación cliente + servidor). ADMIN ve todas las citas; MOD ve las propias.
+
 ## Estructura
 
 ```
-src/app/                 páginas: /, /linea-creacion, /linea-cuidado, /memoria-y-raiz, /nosotrxs, /contacto
-src/components/          header, footer, tarjetas, filtros, booking, formulario
-src/lib/content.ts       todo el copy en un solo lugar
+src/app/                 páginas públicas + admin (/admin/login, /admin/products, /admin/calendar, /admin/users/new)
+src/components/          UI pública y admin (AdminShell, AppointmentCalendar)
+src/lib/                 contenido, auth, admin actions/validación, comercio, pagos
+prisma/                  schema + migraciones (User/Session/Product/Order/Appointment)
 src/app/globals.css      tokens, tipografía, estados UI, responsive
-scripts/prepare-assets.mjs
+scripts/                 assets, env runner, chequeo mobile
 ```
 
 ## Antes de desplegar
@@ -154,4 +172,4 @@ scripts/prepare-assets.mjs
 2. Sustituir el catálogo de ejemplo por piezas reales; ahora se muestran las seis categorías exactas como tarjetas filtrables.
 3. Añadir fotografía real y revisar textos alternativos.
 4. Ejecutar Lighthouse y el checklist de QA (320/360/390/768/1024/1440 px, teclado, lectores de pantalla, enlaces WA en móvil). Estado actual: las páginas auditadas tienen 1.00 en accesibilidad, buenas prácticas y SEO en el audit de Lighthouse sin emular dispositivo; `npm run check:mobile` pasa sin problemas en 360 y 390 px.
-5. Ejecutar `npm run db:deploy:prod`, `npm run db:seed:prod` y `npm run build:prod`; desplegar en Vercel/Netlify o cualquier host con Node 20+.
+5. Ejecutar `npm run db:deploy:prod`, `npm run db:seed:prod` y `npm run build:prod`; desplegar en Vercel/Netlify o cualquier host con Node 20+. La migración `20261215120000_add_appointments` crea la tabla de citas (asegúrate de aplicarla en prod).

@@ -10,6 +10,7 @@ type AdminUser = { email: string; role: "ADMIN" | "MOD" };
 
 const NAV = [
   { href: "/admin/products", label: "Productos", adminOnly: false },
+  { href: "/admin/calendar", label: "Calendario", adminOnly: false },
   { href: "/admin/users/new", label: "Crear usuario mod", adminOnly: true },
 ] as const;
 
@@ -70,7 +71,7 @@ export function AdminShell({ user, children }: { user: AdminUser; children: Reac
 
         <nav className="admin-nav" aria-label="Navegación administrativa">
           {items.map((item) => {
-            const active = pathname === item.href || (item.href === "/admin/products" && pathname.startsWith("/admin/products"));
+            const active = pathname === item.href || pathname.startsWith(item.href + "/") || (item.href === "/admin/products" && pathname.startsWith("/admin/products"));
             return (
               <Link
                 key={item.href}

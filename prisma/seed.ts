@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { initialInventory, mockProducts } from "../src/lib/commerce/mock-data";
+import { LINES, NOSOTRXS } from "../src/lib/content";
 import { hashPassword } from "./hash-password";
 
 const prisma = new PrismaClient();
@@ -50,7 +51,55 @@ async function main() {
     skipDuplicates: true,
   });
 
-  console.log(`Seed listo: admin ${adminEmail}, ${mockProducts.length} productos, ${result.count} inventarios nuevos.`);
+  for (const line of ["creacion", "cuidado"] as const) {
+    const data = LINES[line];
+    await prisma.homeLineSetting.upsert({
+      where: { line },
+      update: {},
+      create: {
+        line,
+        description: data.description,
+        tags: [...data.categories],
+        imageAlt: `Imagen de ${data.title}`,
+      },
+    });
+  }
+
+  const serviceCount = await prisma.service.count();
+  if (serviceCount === 0) {
+    await prisma.service.createMany({
+      data: LINES.cuidado.categories.map((title, index) => ({
+        title,
+        shortDescription: "Consulta disponibilidad y detalles de esta sesión por canal directo.",
+        imageAlt: title,
+        sortOrder: index,
+      })),
+    });
+  }
+
+  const teamCount = await prisma.teamMember.count();
+  if (teamCount === 0) {
+    await prisma.teamMember.createMany({
+      data: NOSOTRXS.equipo.map((person, index) => ({
+        name: person.name,
+        role: person.role,
+        aboutMe: person.aboutMe,
+        imageAlt: `Retrato de ${person.name}`,
+        sortOrder: index,
+      })),
+    });
+  }
+
+  await prisma.siteSetting.upsert({
+    where: { key: "memoria.misionImage" },
+    update: {},
+    create: {
+      key: "memoria.misionImage",
+      imageAlt: "Arte principal de Kartagena Afrudas",
+    },
+  });
+
+  console.log(`Seed listo: admin ${adminEmail}, ${mockProducts.length} productos, ${result.count} inventarios nuevos, personalización base lista.`); 
 }
 
 main()

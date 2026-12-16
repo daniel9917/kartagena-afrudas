@@ -11,6 +11,7 @@ type AdminUser = { email: string; role: "ADMIN" | "MOD" };
 const NAV = [
   { href: "/admin/products", label: "Productos", adminOnly: false },
   { href: "/admin/calendar", label: "Calendario", adminOnly: false },
+  { href: "/admin/personalizar", label: "Personalizar", adminOnly: true },
   { href: "/admin/users/new", label: "Crear usuario mod", adminOnly: true },
 ] as const;
 

@@ -162,3 +162,67 @@ model InventoryItem {
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
+
+model SiteImage {
+  id        String   @id @default(cuid())
+  data      Bytes
+  mimeType  String
+  size      Int
+  createdAt DateTime @default(now())
+
+  homeLineSettings HomeLineSetting[]
+  services         Service[]
+  teamMembers      TeamMember[]
+  siteSettings     SiteSetting[]
+}
+
+model HomeLineSetting {
+  line        String   @id
+  description String
+  tags        String[]
+  imageId     String?
+  imageAlt    String   @default("")
+  updatedAt   DateTime @updatedAt
+
+  image SiteImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+}
+
+model Service {
+  id               String   @id @default(cuid())
+  title            String
+  shortDescription String
+  imageId          String?
+  imageAlt         String   @default("")
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  image SiteImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@index([sortOrder, createdAt])
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  aboutMe   String
+  imageId   String?
+  imageAlt  String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  image SiteImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+
+  @@index([sortOrder, createdAt])
+}
+
+model SiteSetting {
+  key       String   @id
+  imageId   String?
+  imageAlt  String   @default("")
+  updatedAt DateTime @updatedAt
+
+  image SiteImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+}

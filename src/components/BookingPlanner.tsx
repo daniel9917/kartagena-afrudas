@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { LINES, WA_MESSAGES } from "@/lib/content";
+import { WA_MESSAGES } from "@/lib/content";
 import { whatsappUrl } from "@/lib/whatsapp";
 
-export function BookingPlanner() {
-  const services = LINES.cuidado.categories;
+export type BookingService = {
+  id: string;
+  title: string;
+  shortDescription: string;
+  imageUrl: string | null;
+  imageAlt: string;
+};
+
+export function BookingPlanner({ services }: { services: BookingService[] }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [date, setDate] = useState("");
   const [name, setName] = useState("");
@@ -36,21 +43,32 @@ export function BookingPlanner() {
         <div className="service-list" style={{ marginBottom: "var(--space-6)" }}>
           {services.map((service) => (
             <article
-              className={`service-card${selected === service ? " service-card--selected" : ""}`}
-              key={service}
+              className={`service-card${selected === service.title ? " service-card--selected" : ""}`}
+              key={service.id}
             >
-              <div>
-                <h3>{service}</h3>
-                <p>Consulta disponibilidad y detalles de esta sesión por canal directo.</p>
+              <div className="service-card__media">
+                {service.imageUrl ? (
+                  <img src={service.imageUrl} alt={service.imageAlt || service.title} className="service-card__image" loading="lazy" />
+                ) : (
+                  <div className="service-card__placeholder" aria-hidden="true">
+                    <span className="service-card__placeholder-mark">KA</span>
+                  </div>
+                )}
               </div>
-              <button
-                type="button"
-                className={`btn ${selected === service ? "btn--primary" : "btn--secondary"} btn--sm`}
-                aria-pressed={selected === service}
-                onClick={() => setSelected(service)}
-              >
-                {selected === service ? "Seleccionado" : "Seleccionar"}
-              </button>
+              <div className="service-card__content">
+                <div>
+                  <h3>{service.title}</h3>
+                  <p>{service.shortDescription}</p>
+                </div>
+                <button
+                  type="button"
+                  className={`btn ${selected === service.title ? "btn--primary" : "btn--secondary"} btn--sm`}
+                  aria-pressed={selected === service.title}
+                  onClick={() => setSelected(service.title)}
+                >
+                  {selected === service.title ? "Seleccionado" : "Seleccionar"}
+                </button>
+              </div>
             </article>
           ))}
         </div>

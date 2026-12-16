@@ -106,6 +106,7 @@ export function Header() {
 
       {open && (
         <div className="mobile-menu" id="menu-movil" role="dialog" aria-modal="true" aria-label="Menú de navegación" ref={menuRef}>
+          <p className="eyebrow mobile-menu__intro">Navegación</p>
           <nav aria-label="Navegación móvil">
             {NAV_LINKS.map((link) => (
               <Link

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { QuantityStepper } from "@/components/QuantityStepper";
 import { useCart } from "@/components/cart/CartProvider";
 import type { ProductWithStock } from "@/lib/commerce/types";
@@ -14,9 +14,16 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ product, categoryName, pattern }: ProductCardProps) {
-  const { addItem, openCart } = useCart();
+  const { addItem } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [color, setColor] = useState(product.availableColors[0]?.name ?? "");
+  const [justAdded, setJustAdded] = useState(false);
+
+  useEffect(() => {
+    if (!justAdded) return;
+    const timer = window.setTimeout(() => setJustAdded(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [justAdded]);
 
   return (
     <article className="product-card">
@@ -86,11 +93,14 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
               aria-label={`Agregar ${quantity} ${product.name} al carrito`}
               onClick={() => {
                 addItem(product, quantity, color || undefined);
-                openCart();
+                setJustAdded(true);
               }}
             >
-              Agregar al carrito
+              {justAdded ? "Agregado ✓" : "Agregar al carrito"}
             </button>
+            <p className="product-card__feedback" aria-live="polite">
+              {justAdded ? "Producto agregado. Abre el carrito cuando quieras." : ""}
+            </p>
           </div>
         ) : (
           <button type="button" className="btn btn--secondary btn--block" disabled>

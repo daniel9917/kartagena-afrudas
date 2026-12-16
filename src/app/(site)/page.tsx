@@ -5,6 +5,7 @@ import { CtaBand } from "@/components/CtaBand";
 import { LineCard } from "@/components/LineCard";
 import { Steps } from "@/components/Steps";
 import { BRAND, HERO, MANIFESTO } from "@/lib/content";
+import { getHomeLineSettings } from "@/lib/site/personalization";
 
 export const metadata: Metadata = {
   title: `${BRAND.name} — Cuidado que empieza en la raíz.`,
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const lines = await getHomeLineSettings();
   return (
     <>
       <section className="hero surface-cream">
@@ -56,8 +58,8 @@ export default function HomePage() {
             <p className="lead">Dos formas de habitar el lenguaje de las trenzas.</p>
           </div>
           <div className="line-grid">
-            <LineCard line="creacion" />
-            <LineCard line="cuidado" />
+            <LineCard line="creacion" description={lines.creacion.description} tags={lines.creacion.tags} imageUrl={lines.creacion.imageUrl} imageAlt={lines.creacion.imageAlt} />
+            <LineCard line="cuidado" description={lines.cuidado.description} tags={lines.cuidado.tags} imageUrl={lines.cuidado.imageUrl} imageAlt={lines.cuidado.imageAlt} />
           </div>
         </div>
       </section>

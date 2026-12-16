@@ -3,6 +3,7 @@ import Image from "next/image";
 import { CtaBand } from "@/components/CtaBand";
 import { PageHero } from "@/components/PageHero";
 import { NOSOTRXS } from "@/lib/content";
+import { getTeamMembers } from "@/lib/site/personalization";
 
 export const metadata: Metadata = {
   title: "Nosotrxs",
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/nosotrxs" },
 };
 
-export default function NosotrxsPage() {
+export default async function NosotrxsPage() {
+  const team = await getTeamMembers();
   return (
     <>
       <PageHero eyebrow={NOSOTRXS.eyebrow} title={NOSOTRXS.title}>
@@ -51,15 +53,16 @@ export default function NosotrxsPage() {
           </div>
 
           <ul className="person-grid">
-            {NOSOTRXS.equipo.map((person) => (
-              <li className="person-card" key={person.name}>
-                {person.portrait ? (
+            {team.map((person) => (
+              <li className="person-card" key={person.id}>
+                {person.imageUrl ? (
                   <Image
                     className="person-card__image"
-                    src={person.portrait}
-                    alt=""
+                    src={person.imageUrl}
+                    alt={person.imageAlt || ""}
                     width={720}
                     height={720}
+                    unoptimized
                   />
                 ) : (
                   <div

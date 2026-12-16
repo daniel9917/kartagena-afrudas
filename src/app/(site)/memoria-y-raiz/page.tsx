@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CtaBand } from "@/components/CtaBand";
 import { PageHero } from "@/components/PageHero";
 import { MANIFESTO } from "@/lib/content";
+import { getMissionImage } from "@/lib/site/personalization";
 
 export const metadata: Metadata = {
   title: "Memoria y Raíz",
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/memoria-y-raiz" },
 };
 
-export default function MemoriaYRaizPage() {
+export default async function MemoriaYRaizPage() {
+  const missionImage = await getMissionImage();
   return (
     <>
       <PageHero eyebrow="Kartagena Afrudas" title={MANIFESTO.heading} />
@@ -36,10 +38,11 @@ export default function MemoriaYRaizPage() {
           </div>
           <div className="manifesto__art">
             <Image
-              src="/assets/brand/ka-primary-transparent_v1.png"
-              alt="Arte principal de Kartagena Afrudas con corazón trenzado, bordado geométrico y tipografía de la marca"
+              src={missionImage.imageUrl}
+              alt={missionImage.imageAlt || "Arte principal de Kartagena Afrudas"}
               width={894}
               height={959}
+              unoptimized={missionImage.imageUrl.startsWith("/api/site-images/")}
             />
           </div>
         </div>

@@ -16,7 +16,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", alignItems: "end", flexWrap: "wrap", marginBottom: "1rem" }}>
+      <div className="admin-products__header">
         <div>
           <h1 className="h2" style={{ marginBottom: ".25rem" }}>Productos</h1>
           <p className="lead" style={{ marginBottom: 0 }}>Crea, edita y actualiza stock de las piezas del catálogo.</p>
@@ -24,24 +24,24 @@ export default async function AdminProductsPage({ searchParams }: Props) {
         <Link className="btn btn--primary" href="/admin/products/new">Nuevo producto</Link>
       </div>
       {user === "created" && <p className="form-success" role="status">Usuario mod creado.</p>}
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+      <div className="admin-table-wrap">
+        <table className="admin-table admin-table--products">
           <thead>
             <tr>
               {["Producto", "Categoría", "Precio", "Stock", "Estado", ""].map((h) => (
-                <th key={h} style={{ textAlign: "left", padding: ".75rem", borderBottom: "1px solid var(--border-subtle)", fontSize: ".9rem" }}>{h}</th>
+                <th key={h || "action"} className={!h ? "admin-table__action" : undefined}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
               <tr key={p.id}>
-                <td style={{ padding: ".75rem", borderBottom: "1px solid var(--border-subtle)" }}>
-                  <div style={{ display: "flex", gap: ".75rem", alignItems: "center" }}>
+                <td data-label="Producto">
+                  <div className="admin-products__product">
                     {p.imageUrl ? (
-                      <Image src={p.imageUrl} alt={p.imageAlt} width={56} height={56} style={{ objectFit: "cover", borderRadius: 8, background: "#fff" }} />
+                      <Image src={p.imageUrl} alt={p.imageAlt} width={56} height={56} className="admin-products__thumb" />
                     ) : (
-                      <div style={{ width: 56, height: 56, borderRadius: 8, background: "rgba(59,35,19,.08)" }} aria-hidden="true" />
+                      <div className="admin-products__thumb admin-products__thumb--empty" aria-hidden="true" />
                     )}
                     <div>
                       <div style={{ fontWeight: 600 }}>{p.name}</div>
@@ -49,11 +49,11 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                     </div>
                   </div>
                 </td>
-                <td style={{ padding: ".75rem", borderBottom: "1px solid var(--border-subtle)" }}>{p.categoryId}</td>
-                <td style={{ padding: ".75rem", borderBottom: "1px solid var(--border-subtle)" }}>{formatCop(p.priceCop)}</td>
-                <td style={{ padding: ".75rem", borderBottom: "1px solid var(--border-subtle)" }}>{p.inventoryItem?.quantityAvailable ?? 0}</td>
-                <td style={{ padding: ".75rem", borderBottom: "1px solid var(--border-subtle)" }}>{p.status}</td>
-                <td style={{ padding: ".75rem", borderBottom: "1px solid var(--border-subtle)" }}>
+                <td data-label="Categoría">{p.categoryId}</td>
+                <td data-label="Precio">{formatCop(p.priceCop)}</td>
+                <td data-label="Stock">{p.inventoryItem?.quantityAvailable ?? 0}</td>
+                <td data-label="Estado">{p.status}</td>
+                <td data-label="Acción" className="admin-table__action">
                   <Link className="btn btn--secondary btn--sm" href={`/admin/products/${p.id}`}>Editar</Link>
                 </td>
               </tr>

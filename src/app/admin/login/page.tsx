@@ -17,8 +17,8 @@ export default async function AdminLoginPage({ searchParams }: Props) {
       <div className="admin-login__card">
         <Link href="/" className="admin-login__brand" aria-label="Volver al inicio">
           <Image src="/assets/brand/ka-isotype-transparent_v2.webp" alt="" width={56} height={56} />
+          <span className="eyebrow admin-login__wordmark">Kartagena Afrudas</span>
         </Link>
-        <p className="eyebrow">Kartagena Afrudas</p>
         <h1 className="h2" style={{ marginBottom: ".35rem" }}>Pasadizo Secreto</h1>
         <p className="small" style={{ marginBottom: 0 }}>Entre nudos, tejidos, enredos, botones, hilos, ideas, conversaciones... se esconde algo sublime.</p>
         <LoginForm nextPath={next?.startsWith("/admin") ? next : "/admin/products"} />

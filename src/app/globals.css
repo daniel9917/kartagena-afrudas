@@ -2195,6 +2195,131 @@
   .admin-shell.is-collapsed .admin-logout { justify-content: flex-start; padding-inline: 0.85rem; }
 }
 
+/* Admin products */
+.admin-products__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.admin-table th {
+  font-size: 0.9rem;
+}
+
+.admin-products__product {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.admin-products__thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #fff;
+  flex: none;
+}
+
+.admin-products__thumb--empty {
+  background: rgba(59, 35, 19, 0.08);
+}
+
+@media (max-width: 700px) {
+  .admin-table-wrap {
+    overflow-x: visible;
+  }
+
+  .admin-table--products thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .admin-table--products,
+  .admin-table--products tbody,
+  .admin-table--products tr,
+  .admin-table--products td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table--products tr {
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    background: #fffaf4;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .admin-table--products td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: right;
+  }
+
+  .admin-table--products td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: var(--espresso);
+    text-align: left;
+    flex: none;
+  }
+
+  .admin-table--products td[data-label="Producto"] {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    text-align: left;
+  }
+
+  .admin-table--products td:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-table--products .admin-table__action {
+    padding-top: 0.75rem;
+  }
+
+  .admin-table--products .admin-table__action::before {
+    content: none;
+  }
+
+  .admin-table--products .admin-table__action .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* Admin login */
 .admin-login {
   min-height: 100dvh;
@@ -2215,7 +2340,14 @@
 
 .admin-login__brand {
   display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
   margin-bottom: 1rem;
+  text-decoration: none;
+}
+
+.admin-login__brand .admin-login__wordmark {
+  margin-bottom: 0;
 }
 
 .admin-login__back {

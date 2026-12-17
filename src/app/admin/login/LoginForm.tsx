@@ -18,7 +18,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         <input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
       <button type="submit" className="btn btn--primary" disabled={isPending}>
-        {isPending ? "Ingresando…" : "Ingresar"}
+        {isPending ? "Transfiriendo la conciencia…" : "Trasncender"}
       </button>
     </form>
   );

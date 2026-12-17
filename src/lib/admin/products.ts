@@ -15,6 +15,7 @@ import {
   validateProductInput,
 } from "@/lib/admin/validation";
 import { productCategories } from "@/lib/commerce/mock-data";
+import { PRODUCT_IMAGES_DIR } from "@/lib/storage/uploads";
 
 export type ProductActionState = {
   ok: boolean;
@@ -37,10 +38,9 @@ async function saveImage(file: File, productId: string) {
 
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const name = `${productId}-${Date.now()}.${ext}`;
-  const dir = path.join(process.cwd(), "uploads", "products");
-  await mkdir(dir, { recursive: true });
+  await mkdir(PRODUCT_IMAGES_DIR, { recursive: true });
   const bytes = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(dir, name), bytes);
+  await writeFile(path.join(PRODUCT_IMAGES_DIR, name), bytes);
   return `/uploads/products/${name}`;
 }
 

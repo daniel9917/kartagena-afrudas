@@ -1,17 +1,19 @@
 import { requireAdmin } from "@/lib/auth/guards";
 import { getHomeLineSettings, getMissionImage, getServices, getTeamMembers } from "@/lib/site/personalization";
+import { getAdminLoginBackground } from "@/lib/admin/login-background-server";
 import { LINES } from "@/lib/content";
-import { HomeLineForm, MissionImageForm, NewServiceForm, NewTeamMemberForm, DeleteServiceButton, DeleteTeamMemberButton } from "./PersonalizationForms";
+import { AdminLoginBackgroundForm, HomeLineForm, MissionImageForm, NewServiceForm, NewTeamMemberForm, DeleteServiceButton, DeleteTeamMemberButton } from "./PersonalizationForms";
 
 export const dynamic = "force-dynamic";
 
 export default async function PersonalizarPage() {
   await requireAdmin();
-  const [homeLines, services, team, mission] = await Promise.all([
+  const [homeLines, services, team, mission, loginBackground] = await Promise.all([
     getHomeLineSettings(),
     getServices(),
     getTeamMembers(),
     getMissionImage(),
+    getAdminLoginBackground(),
   ]);
 
   return (
@@ -114,6 +116,17 @@ export default async function PersonalizarPage() {
           </div>
         </div>
         <MissionImageForm initial={mission} />
+      </section>
+
+      <section className="admin-card personalize-section" aria-labelledby="p-login-bg">
+        <div className="personalize-section__head">
+          <div>
+            <p className="eyebrow">Acceso admin</p>
+            <h2 className="h3" id="p-login-bg">Fondo del inicio de sesión</h2>
+            <p className="body-copy">Elige la imagen de fondo de la tarjeta de acceso. Opciones disponibles en assets del proyecto.</p>
+          </div>
+        </div>
+        <AdminLoginBackgroundForm currentValue={loginBackground} />
       </section>
     </div>
   );

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { resolveUploadPath } from "@/lib/storage/uploads";
 
 export const runtime = "nodejs";
 
@@ -16,33 +17,19 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path: segments } = await context.params;
-  if (!segments || segments.some((s) => !s || s.includes("..") || s.includes("\\") || path.isAbsolute(s))) {
+  const filePath = resolveUploadPath(segments ?? []);
+  if (!filePath) return new Response("Not found", { status: 404 });
+
+  try {
+    const data = await readFile(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "Content-Type": MIME[ext] ?? "application/octet-stream",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
+  } catch {
     return new Response("Not found", { status: 404 });
   }
-
-  const rel = path.join(...segments);
-  const candidates = [
-    path.join(process.cwd(), "uploads", rel),
-    path.join(process.cwd(), "public", "uploads", rel),
-  ];
-
-  for (const filePath of candidates) {
-    const resolved = path.resolve(filePath);
-    const allowed = [path.resolve(process.cwd(), "uploads"), path.resolve(process.cwd(), "public", "uploads")];
-    if (!allowed.some((base) => resolved.startsWith(base + path.sep))) continue;
-    try {
-      const data = await readFile(resolved);
-      const ext = path.extname(resolved).toLowerCase();
-      return new Response(new Uint8Array(data), {
-        headers: {
-          "Content-Type": MIME[ext] ?? "application/octet-stream",
-          "Cache-Control": "public, max-age=31536000, immutable",
-        },
-      });
-    } catch {
-      // try next candidate
-    }
-  }
-
-  return new Response("Not found", { status: 404 });
 }

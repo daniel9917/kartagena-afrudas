@@ -3,16 +3,69 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { logoutAction } from "@/lib/admin/auth-actions";
 
 type AdminUser = { email: string; role: "ADMIN" | "MOD" };
 
+type IconProps = { className?: string };
+
+function ProductsIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M7 7.5V6a2 2 0 1 1 4 0v1.5" />
+      <path d="M3.5 7.5h11l-1 10.5a1 1 0 0 1-1 .9H5.5a1 1 0 0 1-1-.9l-1-10.5Z" />
+      <path d="M14.5 11.5h3.8a1 1 0 0 1 1 .86l.7 5.14a1 1 0 0 1-1 1.14h-5" />
+    </svg>
+  );
+}
+
+function CalendarIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.2" />
+      <path d="M8 3.5v3M16 3.5v3M3.5 9.5h17" />
+      <path d="M8 13h2.2v2.2H8z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function PersonalizeIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h6M14 18h6" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="8" cy="12" r="2" />
+      <circle cx="12" cy="18" r="2" />
+    </svg>
+  );
+}
+
+function UserAddIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M15.5 8.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+      <path d="M6.5 19c0-2.8 2.4-4.8 6-4.8 1.1 0 2.1.2 3 .5" />
+      <path d="M18 14v5M15.5 16.5h5" />
+    </svg>
+  );
+}
+
+function LogoutIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M9 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2H9" />
+      <path d="M13 8l4 4-4 4" />
+      <path d="M17 12H9" />
+    </svg>
+  );
+}
+
 const NAV = [
-  { href: "/admin/products", label: "Productos", adminOnly: false },
-  { href: "/admin/calendar", label: "Calendario", adminOnly: false },
-  { href: "/admin/personalizar", label: "Personalizar", adminOnly: true },
-  { href: "/admin/users/new", label: "Crear usuario mod", adminOnly: true },
+  { href: "/admin/products", label: "Productos", icon: ProductsIcon, adminOnly: false },
+  { href: "/admin/calendar", label: "Calendario", icon: CalendarIcon, adminOnly: false },
+  { href: "/admin/personalizar", label: "Personalizar", icon: PersonalizeIcon, adminOnly: true },
+  { href: "/admin/users/new", label: "Crear usuario mod", icon: UserAddIcon, adminOnly: true },
 ] as const;
 
 export function AdminShell({ user, children }: { user: AdminUser; children: React.ReactNode }) {
@@ -73,6 +126,7 @@ export function AdminShell({ user, children }: { user: AdminUser; children: Reac
         <nav className="admin-nav" aria-label="Navegación administrativa">
           {items.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/") || (item.href === "/admin/products" && pathname.startsWith("/admin/products"));
+            const Icon = item.icon;
             return (
               <Link
                 key={item.href}
@@ -81,7 +135,9 @@ export function AdminShell({ user, children }: { user: AdminUser; children: Reac
                 aria-current={active ? "page" : undefined}
                 title={item.label}
               >
-                <span className="admin-nav__dot" aria-hidden="true" />
+                <span className="admin-nav__icon">
+                  <Icon />
+                </span>
                 <span className="admin-nav__label">{item.label}</span>
               </Link>
             );
@@ -95,7 +151,9 @@ export function AdminShell({ user, children }: { user: AdminUser; children: Reac
           </p>
           <form action={logoutAction}>
             <button type="submit" className="admin-logout" title="Cerrar sesión">
-              <span className="admin-nav__dot" aria-hidden="true" />
+              <span className="admin-nav__icon">
+                <LogoutIcon />
+              </span>
               <span className="admin-nav__label">Cerrar sesión</span>
             </button>
           </form>

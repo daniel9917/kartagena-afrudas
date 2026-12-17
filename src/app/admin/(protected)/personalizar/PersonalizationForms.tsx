@@ -11,6 +11,11 @@ import {
   updateHomeLineAction,
   updateMissionImageAction,
 } from "@/lib/admin/personalization";
+import { updateAdminLoginBackgroundAction } from "@/lib/admin/login-background-actions";
+import {
+  ADMIN_LOGIN_BACKGROUNDS,
+  type AdminLoginBackgroundOption,
+} from "@/lib/admin/login-background";
 import type { LineKey } from "@/lib/content";
 
 function Feedback({ state }: { state: PersonalizationActionState | null }) {
@@ -185,6 +190,47 @@ export function MissionImageForm({ initial }: { initial: { imageUrl: string; ima
       </label>
       <button type="submit" className="btn btn--primary" disabled={isPending}>
         {isPending ? "Guardando…" : "Guardar imagen"}
+      </button>
+    </form>
+  );
+}
+
+export function AdminLoginBackgroundForm({
+  currentValue,
+  options = ADMIN_LOGIN_BACKGROUNDS,
+}: {
+  currentValue: string;
+  options?: readonly AdminLoginBackgroundOption[];
+}) {
+  const [state, formAction, isPending] = useActionState(updateAdminLoginBackgroundAction, null);
+  return (
+    <form action={formAction} className="form-grid">
+      <Feedback state={state} />
+      <div className="personalize-bg-grid" role="radiogroup" aria-label="Fondo de acceso administrativo">
+        {options.map((option) => {
+          const checked = option.value === currentValue;
+          return (
+            <label key={option.value} className={`personalize-bg-option${checked ? " is-selected" : ""}`}>
+              <input
+                type="radio"
+                name="background"
+                value={option.value}
+                defaultChecked={checked}
+                className="personalize-bg-option__input"
+              />
+              <span className="personalize-bg-option__media">
+                <img src={option.value} alt={`Fondo ${option.label.toLowerCase()}`} />
+              </span>
+              <span className="personalize-bg-option__meta">
+                <span className="personalize-bg-option__label">{option.label}</span>
+                <span className="personalize-bg-option__value">{option.value.split("/").pop()}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <button type="submit" className="btn btn--primary" disabled={isPending}>
+        {isPending ? "Guardando…" : "Guardar fondo"}
       </button>
     </form>
   );

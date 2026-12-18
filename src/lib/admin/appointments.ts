@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdminOrMod } from "@/lib/auth/guards";
 import { validateAppointmentInput } from "@/lib/admin/validation";
+import { parseBogotaDateTimeLocal } from "@/lib/date/bogota";
 
 export type AppointmentActionState = {
   ok: boolean;
@@ -34,7 +35,10 @@ export async function createAppointmentAction(
     return { ok: false, message: "Revisa los campos de la cita.", fieldErrors };
   }
 
-  const scheduledAt = new Date(input.scheduledAt);
+  const scheduledAt = parseBogotaDateTimeLocal(input.scheduledAt);
+  if (!scheduledAt) {
+    return { ok: false, message: "Fecha y hora inválidas.", fieldErrors: { scheduledAt: "Fecha y hora inválidas." } };
+  }
 
   await prisma.appointment.create({
     data: {

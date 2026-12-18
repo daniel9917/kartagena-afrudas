@@ -2,6 +2,12 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { createAppointmentAction } from "@/lib/admin/appointments";
+import {
+  bogotaDateTimeLocalValueFromYmd,
+  formatBogotaDateTime,
+  formatBogotaLongDateFromYmd,
+  getBogotaYmd,
+} from "@/lib/date/bogota";
 
 type AppointmentItem = {
   id: string;
@@ -17,7 +23,7 @@ type Props = {
   currentUser: { email: string; role: "ADMIN" | "MOD" };
   monthAppointments: AppointmentItem[];
   upcomingAppointments: AppointmentItem[];
-  todayIso: string;
+  todayYmd: string; // YYYY-MM-DD in Bogota
 };
 
 const WEEK_DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -26,64 +32,68 @@ const MONTHS = [
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
-function startOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+type Ymd = { year: number; month: number; day: number };
+
+function parseYmd(value: string): Ymd {
+  const [y, m, d] = value.split("-").map(Number);
+  return { year: y, month: m, day: d };
 }
-function sameDay(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+function ymdString(y: number, m: number, d: number) {
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
-function ymd(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+
+function sameYmd(a: Ymd, b: Ymd) {
+  return a.year === b.year && a.month === b.month && a.day === b.day;
 }
+
+function compareYmd(a: Ymd, b: Ymd) {
+  if (a.year !== b.year) return a.year - b.year;
+  if (a.month !== b.month) return a.month - b.month;
+  return a.day - b.day;
+}
+
+function ymdFromDateInBogota(iso: string): Ymd {
+  return getBogotaYmd(new Date(iso));
+}
+
 function monthGrid(year: number, month: number) {
-  const first = new Date(year, month, 1);
-  const last = new Date(year, month + 1, 0);
+  const first = new Date(Date.UTC(year, month - 1, 1, 12, 0, 0));
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   // Monday-start offset
-  const offset = (first.getDay() + 6) % 7;
-  const cells: (Date | null)[] = [];
+  const offset = (first.getUTCDay() + 6) % 7;
+  const cells: (Ymd | null)[] = [];
   for (let i = 0; i < offset; i++) cells.push(null);
-  for (let d = 1; d <= last.getDate(); d++) cells.push(new Date(year, month, d));
+  for (let d = 1; d <= lastDay; d++) cells.push({ year, month, day: d });
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
 }
-function weekRange(today: Date) {
-  // Monday-start week containing today
-  const offset = (today.getDay() + 6) % 7;
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
-  return { start, end };
-}
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return new Intl.DateTimeFormat("es-CO", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(d);
-}
-function formatLongDate(d: Date) {
-  return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
-}
-function toLocalDateTimeValue(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-function minDateTimeValue(today: Date) {
-  // allow today; min is start of current hour-ish? use now-like floor to today 00:00 for date, but better current time
-  const now = new Date();
-  // if today is selected later, we still enforce server-side; min attr uses today start for simplicity
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}T00:00`;
+
+function weekRange(today: Ymd) {
+  // Monday-start week containing today, computed on calendar days.
+  const anchor = new Date(Date.UTC(today.year, today.month - 1, today.day, 12, 0, 0));
+  const offset = (anchor.getUTCDay() + 6) % 7;
+  const start = new Date(Date.UTC(today.year, today.month - 1, today.day - offset, 12, 0, 0));
+  const end = new Date(Date.UTC(today.year, today.month - 1, today.day - offset + 6, 12, 0, 0));
+  const toYmd = (d: Date): Ymd => ({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
+  return { start: toYmd(start), end: toYmd(end) };
 }
 
-export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAppointments, todayIso }: Props) {
-  const today = useMemo(() => startOfDay(new Date(todayIso)), [todayIso]);
-  const [selectedDay, setSelectedDay] = useState<Date>(today);
+function inRange(day: Ymd, start: Ymd, end: Ymd) {
+  return compareYmd(day, start) >= 0 && compareYmd(day, end) <= 0;
+}
+
+function formatDateTime(iso: string) {
+  return formatBogotaDateTime(iso);
+}
+
+function formatLongDate(day: Ymd) {
+  return formatBogotaLongDateFromYmd(day.year, day.month, day.day);
+}
+
+export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAppointments, todayYmd }: Props) {
+  const today = useMemo(() => parseYmd(todayYmd), [todayYmd]);
+  const [selectedDay, setSelectedDay] = useState<Ymd>(today);
   const [showForm, setShowForm] = useState(false);
   const [state, formAction, isPending] = useActionState(createAppointmentAction, null);
 
@@ -93,15 +103,16 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
     }
   }, [state]);
 
-  const year = today.getFullYear();
-  const month = today.getMonth();
+  const year = today.year;
+  const month = today.month;
   const cells = useMemo(() => monthGrid(year, month), [year, month]);
   const { start: weekStart, end: weekEnd } = useMemo(() => weekRange(today), [today]);
 
   const appointmentsByDay = useMemo(() => {
     const map = new Map<string, AppointmentItem[]>();
     for (const a of monthAppointments) {
-      const key = ymd(new Date(a.scheduledAt));
+      const d = ymdFromDateInBogota(a.scheduledAt);
+      const key = ymdString(d.year, d.month, d.day);
       const list = map.get(key) ?? [];
       list.push(a);
       map.set(key, list);
@@ -109,16 +120,13 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
     return map;
   }, [monthAppointments]);
 
-  const selectedKey = ymd(selectedDay);
+  const selectedKey = ymdString(selectedDay.year, selectedDay.month, selectedDay.day);
   const selectedAppointments = appointmentsByDay.get(selectedKey) ?? [];
   const defaultDateTime = useMemo(() => {
-    const d = new Date(selectedDay);
-    d.setHours(9, 0, 0, 0);
-    // if selected is today and 9am passed, keep 9am but server allows any time today; acceptable
-    return toLocalDateTimeValue(d);
+    return bogotaDateTimeLocalValueFromYmd(selectedDay.year, selectedDay.month, selectedDay.day, 9, 0);
   }, [selectedDay]);
 
-  const minValue = minDateTimeValue(today);
+  const minValue = bogotaDateTimeLocalValueFromYmd(today.year, today.month, today.day, 0, 0);
   const err = state?.fieldErrors ?? {};
 
   return (
@@ -128,7 +136,7 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
           <div className="admin-calendar__header">
             <div>
               <p className="admin-calendar__month" id="calendar-month">
-                {MONTHS[month]} {year}
+                {MONTHS[month - 1]} {year}
               </p>
               <p className="admin-calendar__sub">Semana actual resaltada. Selecciona un día para ver o agendar citas.</p>
             </div>
@@ -141,14 +149,15 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
           <div className="admin-calendar__weekdays" aria-hidden="true">
             {WEEK_DAYS.map((d) => <span key={d} className="admin-calendar__weekday">{d}</span>)}
           </div>
-          <div className="admin-calendar__grid" role="grid" aria-label={`Calendario de ${MONTHS[month]} ${year}`}>
+          <div className="admin-calendar__grid" role="grid" aria-label={`Calendario de ${MONTHS[month - 1]} ${year}`}>
             {cells.map((day, i) => {
               if (!day) return <div key={`e-${i}`} className="admin-calendar__cell admin-calendar__cell--empty" aria-hidden="true" />;
-              const isToday = sameDay(day, today);
-              const isSelected = sameDay(day, selectedDay);
-              const inCurrentWeek = day >= weekStart && day <= weekEnd;
-              const isPast = day < today;
-              const count = appointmentsByDay.get(ymd(day))?.length ?? 0;
+              const isToday = sameYmd(day, today);
+              const isSelected = sameYmd(day, selectedDay);
+              const inCurrentWeek = inRange(day, weekStart, weekEnd);
+              const isPast = compareYmd(day, today) < 0;
+              const key = ymdString(day.year, day.month, day.day);
+              const count = appointmentsByDay.get(key)?.length ?? 0;
               const className = [
                 "admin-calendar__cell",
                 isToday ? "is-today" : "",
@@ -158,7 +167,7 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
               ].filter(Boolean).join(" ");
               return (
                 <button
-                  key={ymd(day)}
+                  key={key}
                   type="button"
                   role="gridcell"
                   className={className}
@@ -166,7 +175,7 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
                   aria-label={`${formatLongDate(day)}${count ? `, ${count} cita(s)` : ""}`}
                   onClick={() => setSelectedDay(day)}
                 >
-                  <span className="admin-calendar__daynum">{day.getDate()}</span>
+                  <span className="admin-calendar__daynum">{day.day}</span>
                   {count > 0 && <span className="admin-calendar__count" aria-hidden="true">{count}</span>}
                 </button>
               );
@@ -225,7 +234,7 @@ export function AppointmentCalendar({ currentUser, monthAppointments, upcomingAp
                 <div className="field">
                   <label htmlFor="appt-date">Fecha y hora</label>
                   <input id="appt-date" name="scheduledAt" type="datetime-local" required min={minValue} defaultValue={defaultDateTime} key={defaultDateTime} />
-                  <span className="field-hint">Solo fechas desde hoy en adelante.</span>
+                  <span className="field-hint">Hora de Colombia (GMT-5). Solo fechas desde hoy en adelante.</span>
                   {err.scheduledAt && <span className="field-error">{err.scheduledAt}</span>}
                 </div>
                 <div className="field">

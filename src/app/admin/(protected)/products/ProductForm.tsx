@@ -96,8 +96,8 @@ export function ProductForm({
         </div>
       </div>
       <div className="field">
-        <label htmlFor="image">Imagen del producto {v.imageUrl ? "(deja vacío para conservar)" : ""}</label>
-        <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp" />
+        <label htmlFor="image">Imagen del producto {v.imageUrl ? "(deja vacío para conservar la actual)" : ""}</label>
+        <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
         {v.imageUrl && <p className="field-hint">Imagen actual: {v.imageUrl}</p>}
         {err.image && <span className="field-error">{err.image}</span>}
       </div>

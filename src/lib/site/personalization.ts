@@ -3,11 +3,14 @@ import { prisma, isDatabaseConfigured } from "@/lib/db";
 import { LINES, NOSOTRXS, MANIFESTO, type LineKey } from "@/lib/content";
 import { siteImageUrl } from "@/lib/admin/site-images";
 
+export const DEFAULT_IMAGE_FALLBACK = "/assets/img/image-fallback.svg";
+export const DEFAULT_MISSION_IMAGE = "/assets/brand/ka-primary-transparent_v1.png";
+
 export type HomeLineConfig = {
   line: LineKey;
   description: string;
   tags: string[];
-  imageUrl: string | null;
+  imageUrl: string;
   imageAlt: string;
 };
 
@@ -15,7 +18,7 @@ export type ServiceConfig = {
   id: string;
   title: string;
   shortDescription: string;
-  imageUrl: string | null;
+  imageUrl: string;
   imageAlt: string;
 };
 
@@ -24,11 +27,9 @@ export type TeamMemberConfig = {
   name: string;
   role: string;
   aboutMe: string;
-  imageUrl: string | null;
+  imageUrl: string;
   imageAlt: string;
 };
-
-export const DEFAULT_MISSION_IMAGE = "/assets/brand/ka-primary-transparent_v1.png";
 
 function fallbackHomeLine(line: LineKey): HomeLineConfig {
   const data = LINES[line];
@@ -36,7 +37,7 @@ function fallbackHomeLine(line: LineKey): HomeLineConfig {
     line,
     description: data.description,
     tags: [...data.categories],
-    imageUrl: null,
+    imageUrl: DEFAULT_IMAGE_FALLBACK,
     imageAlt: `Imagen de ${data.title}`,
   };
 }
@@ -46,7 +47,7 @@ function fallbackServices(): ServiceConfig[] {
     id: `default-${index}-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
     title,
     shortDescription: "Consulta disponibilidad y detalles de esta sesión por canal directo.",
-    imageUrl: null,
+    imageUrl: DEFAULT_IMAGE_FALLBACK,
     imageAlt: title,
   }));
 }
@@ -57,7 +58,7 @@ function fallbackTeam(): TeamMemberConfig[] {
     name: p.name,
     role: p.role,
     aboutMe: p.aboutMe,
-    imageUrl: p.portrait,
+    imageUrl: p.portrait ?? DEFAULT_IMAGE_FALLBACK,
     imageAlt: `Retrato de ${p.name}`,
   }));
 }
@@ -76,7 +77,7 @@ export async function getHomeLineSettings(): Promise<Record<LineKey, HomeLineCon
         line: row.line,
         description: row.description,
         tags: row.tags.length > 0 ? row.tags : defaults[row.line].tags,
-        imageUrl: siteImageUrl(row.imageId),
+        imageUrl: siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK,
         imageAlt: row.imageAlt || `Imagen de ${LINES[row.line].title}`,
       };
     }
@@ -99,7 +100,7 @@ export async function getServices(): Promise<ServiceConfig[]> {
       id: row.id,
       title: row.title,
       shortDescription: row.shortDescription,
-      imageUrl: siteImageUrl(row.imageId),
+      imageUrl: siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK,
       imageAlt: row.imageAlt || row.title,
     }));
   } catch {
@@ -121,7 +122,7 @@ export async function getTeamMembers(): Promise<TeamMemberConfig[]> {
       name: row.name,
       role: row.role,
       aboutMe: row.aboutMe,
-      imageUrl: siteImageUrl(row.imageId),
+      imageUrl: siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK,
       imageAlt: row.imageAlt || `Retrato de ${row.name}`,
     }));
   } catch {

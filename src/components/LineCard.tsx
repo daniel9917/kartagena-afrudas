@@ -22,22 +22,14 @@ export function LineCard({ line, description, tags, imageUrl, imageAlt }: LineCa
         className="line-card__media"
         style={{ "--pattern": `url("${data.pattern}")` } as CSSProperties}
       >
-        {imageUrl ? (
-          <Image
-            src={imageUrl}
-            alt={imageAlt || `Imagen de ${data.title}`}
-            fill
-            sizes="(min-width: 768px) 50vw, 100vw"
-            className="line-card__image"
-            unoptimized
-          />
-        ) : (
-          <span
-            className="line-card__pattern"
-            role="img"
-            aria-label={`Patrón geométrico de ${data.title}`}
-          />
-        )}
+        <Image
+          src={imageUrl || "/assets/img/image-fallback.svg"}
+          alt={imageAlt || `Imagen de ${data.title}`}
+          fill
+          sizes="(min-width: 768px) 50vw, 100vw"
+          className="line-card__image"
+          unoptimized
+        />
       </div>
       <div className="line-card__body">
         <p className="eyebrow">{data.tagline}</p>

@@ -55,22 +55,14 @@ export default async function NosotrxsPage() {
           <ul className="person-grid">
             {team.map((person) => (
               <li className="person-card" key={person.id}>
-                {person.imageUrl ? (
-                  <Image
-                    className="person-card__image"
-                    src={person.imageUrl}
-                    alt={person.imageAlt || ""}
-                    width={720}
-                    height={720}
-                    unoptimized
-                  />
-                ) : (
-                  <div
-                    className="person-card__portrait"
-                    role="img"
-                    aria-label={`Retrato pendiente de ${person.name}`}
-                  />
-                )}
+                <Image
+                  className="person-card__image"
+                  src={person.imageUrl || "/assets/img/image-fallback.svg"}
+                  alt={person.imageAlt || `Retrato de ${person.name}`}
+                  width={720}
+                  height={720}
+                  unoptimized
+                />
                 <div className="person-card__body">
                   <p className="craft-note person-card__role">{person.role}</p>
                   <h3>{person.name}</h3>

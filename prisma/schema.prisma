@@ -165,7 +165,9 @@ model InventoryItem {
 
 model SiteImage {
   id        String   @id @default(cuid())
-  data      Bytes
+  bucket    String   @default("uploads")
+  key       String?
+  data      Bytes?
   mimeType  String
   size      Int
   createdAt DateTime @default(now())
@@ -174,6 +176,8 @@ model SiteImage {
   services         Service[]
   teamMembers      TeamMember[]
   siteSettings     SiteSetting[]
+
+  @@index([key])
 }
 
 model HomeLineSetting {

@@ -1,7 +1,5 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
@@ -15,7 +13,7 @@ import {
   validateProductInput,
 } from "@/lib/admin/validation";
 import { productCategories } from "@/lib/commerce/mock-data";
-import { PRODUCT_IMAGES_DIR } from "@/lib/storage/uploads";
+import { saveProductImage, deleteStoredObjectByUrl } from "@/lib/storage/product-images";
 
 export type ProductActionState = {
   ok: boolean;
@@ -25,23 +23,6 @@ export type ProductActionState = {
 
 function asString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
-}
-
-async function saveImage(file: File, productId: string) {
-  if (!file || file.size === 0) return null;
-  if (!file.type.startsWith("image/")) {
-    throw new Error("La imagen debe ser un archivo de imagen.");
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("La imagen debe pesar máximo 5 MB.");
-  }
-
-  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const name = `${productId}-${Date.now()}.${ext}`;
-  await mkdir(PRODUCT_IMAGES_DIR, { recursive: true });
-  const bytes = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(PRODUCT_IMAGES_DIR, name), bytes);
-  return `/uploads/products/${name}`;
 }
 
 function getCategory(categoryId: string) {
@@ -85,7 +66,7 @@ export async function createProductAction(
   let imageUrl: string | null = null;
   try {
     if (parsed.imageFile instanceof File && parsed.imageFile.size > 0) {
-      imageUrl = await saveImage(parsed.imageFile, productId);
+      imageUrl = await saveProductImage(parsed.imageFile, productId);
     }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "No se pudo guardar la imagen." };
@@ -140,9 +121,12 @@ export async function updateProductAction(
   if (!category) return { ok: false, message: "Categoría inválida." };
 
   let imageUrl: string | undefined;
+  let previousImageUrl: string | null = null;
   try {
     if (parsed.imageFile instanceof File && parsed.imageFile.size > 0) {
-      imageUrl = (await saveImage(parsed.imageFile, productId)) ?? undefined;
+      const existing = await prisma.product.findUnique({ where: { id: productId }, select: { imageUrl: true } });
+      previousImageUrl = existing?.imageUrl ?? null;
+      imageUrl = (await saveProductImage(parsed.imageFile, productId)) ?? undefined;
     }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "No se pudo guardar la imagen." };
@@ -178,6 +162,10 @@ export async function updateProductAction(
       return { ok: false, message: "El slug ya existe. Usa otro valor." };
     }
     return { ok: false, message: "No se pudo actualizar el producto." };
+  }
+
+  if (imageUrl && previousImageUrl && imageUrl !== previousImageUrl) {
+    await deleteStoredObjectByUrl(previousImageUrl);
   }
 
   revalidateCatalog();

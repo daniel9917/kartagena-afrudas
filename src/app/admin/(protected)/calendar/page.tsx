@@ -1,18 +1,23 @@
 import { prisma } from "@/lib/db";
 import { requireAdminOrMod } from "@/lib/auth/guards";
 import { AppointmentCalendar } from "@/components/admin/AppointmentCalendar";
+import {
+  bogotaDateEndUtc,
+  bogotaDateStartUtc,
+  bogotaTodayYmd,
+  getBogotaYmd,
+} from "@/lib/date/bogota";
 
 export const dynamic = "force-dynamic";
 
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
 export default async function AdminCalendarPage() {
   const user = await requireAdminOrMod();
   const now = new Date();
-  const today = startOfDay(now);
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+  const { year, month, day } = getBogotaYmd(now);
+  const todayStart = bogotaDateStartUtc(year, month, day);
+  const monthStart = bogotaDateStartUtc(year, month, 1);
+  const lastDayOfMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const monthEnd = bogotaDateEndUtc(year, month, lastDayOfMonth);
   const scope = user.role === "ADMIN" ? {} : { userId: user.id };
 
   const [monthAppointments, upcomingAppointments] = await Promise.all([
@@ -22,7 +27,7 @@ export default async function AdminCalendarPage() {
       orderBy: { scheduledAt: "asc" },
     }),
     prisma.appointment.findMany({
-      where: { ...scope, scheduledAt: { gte: today } },
+      where: { ...scope, scheduledAt: { gte: todayStart } },
       include: { user: { select: { email: true } } },
       orderBy: { scheduledAt: "asc" },
       take: 20,
@@ -53,7 +58,7 @@ export default async function AdminCalendarPage() {
         currentUser={{ email: user.email, role: user.role }}
         monthAppointments={monthAppointments.map(serialize)}
         upcomingAppointments={upcomingAppointments.map(serialize)}
-        todayIso={today.toISOString()}
+        todayYmd={bogotaTodayYmd(now)}
       />
     </div>
   );

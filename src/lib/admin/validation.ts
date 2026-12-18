@@ -80,6 +80,8 @@ export function validateNewUserInput(input: { email: string; password: string })
   return errors;
 }
 
+import { bogotaTodayStartUtc, parseBogotaDateTimeLocal } from "@/lib/date/bogota";
+
 export type AppointmentFormErrors = Partial<
   Record<"name" | "type" | "scheduledAt" | "address" | "description", string>
 >;
@@ -99,12 +101,11 @@ export function validateAppointmentInput(input: {
   if (!input.scheduledAt) {
     errors.scheduledAt = "Selecciona fecha y hora.";
   } else {
-    const date = new Date(input.scheduledAt);
-    if (Number.isNaN(date.getTime())) {
+    const date = parseBogotaDateTimeLocal(input.scheduledAt);
+    if (!date) {
       errors.scheduledAt = "Fecha y hora inválidas.";
     } else {
-      const now = input.now ?? new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfToday = bogotaTodayStartUtc(input.now ?? new Date());
       if (date < startOfToday) {
         errors.scheduledAt = "La cita debe ser hoy o una fecha futura.";
       }

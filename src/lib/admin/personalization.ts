@@ -8,7 +8,7 @@ import {
   deleteStoredSiteImageRecord,
   replaceStoredSiteImage,
 } from "@/lib/admin/site-images";
-import { LINES, type LineKey } from "@/lib/content";
+import { LINES, NOSOTRXS, type LineKey } from "@/lib/content";
 import { deleteObject } from "@/lib/storage/object-storage";
 
 export type PersonalizationActionState = {
@@ -154,6 +154,85 @@ export async function createServiceAction(
   return { ok: true, message: "Servicio creado." };
 }
 
+export async function updateServiceAction(
+  id: string,
+  _prev: PersonalizationActionState | null,
+  formData: FormData,
+): Promise<PersonalizationActionState> {
+  await requireAdmin();
+  const serviceId = id || asString(formData, "id");
+  if (!serviceId) return { ok: false, message: "Servicio inválido." };
+
+  const title = asString(formData, "title");
+  const shortDescription = asString(formData, "shortDescription");
+  const imageAlt = asString(formData, "imageAlt") || title;
+  const removeImage = asString(formData, "removeImage") === "on";
+  const file = formData.get("image");
+
+  const fieldErrors: Record<string, string | undefined> = {};
+  if (title.length < 2) fieldErrors.title = "Escribe el nombre del servicio.";
+  if (shortDescription.length < 10) fieldErrors.shortDescription = "Escribe una descripción corta más completa.";
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, message: "Revisa los campos del servicio.", fieldErrors };
+  }
+
+  let removedKey: string | null = null;
+  let replacedOldKey: string | null = null;
+  try {
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.service.findUnique({
+        where: { id: serviceId },
+        select: { imageId: true },
+      });
+      if (!existing) throw new Error("El servicio ya no existe.");
+
+      let imageId = existing.imageId;
+      if (removeImage) {
+        if (existing.imageId) removedKey = await deleteStoredSiteImageRecord(tx as unknown as typeof prisma, existing.imageId);
+        imageId = null;
+      } else {
+        const replaced = await replaceImage(tx, existing.imageId, file, "site/services");
+        imageId = replaced.imageId;
+        replacedOldKey = replaced.oldKey;
+      }
+
+      await tx.service.update({
+        where: { id: serviceId },
+        data: { title, shortDescription, imageAlt, imageId },
+      });
+    });
+    await deleteObject(removedKey);
+    await deleteObject(replacedOldKey);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "No se pudo actualizar el servicio." };
+  }
+
+  revalidatePersonalized();
+  return { ok: true, message: "Servicio actualizado." };
+}
+
+export async function materializeDefaultServicesAction(): Promise<void> {
+  await requireAdmin();
+  try {
+    await prisma.$transaction(async (tx) => {
+      if ((await tx.service.count()) > 0) return;
+      for (const [index, title] of LINES.cuidado.categories.entries()) {
+        await tx.service.create({
+          data: {
+            title,
+            shortDescription: "Consulta disponibilidad y detalles de esta sesión por canal directo.",
+            imageAlt: title,
+            sortOrder: index + 1,
+          },
+        });
+      }
+    });
+  } catch {
+    // Ignore concurrent materialization or stale defaults.
+  }
+  revalidatePersonalized();
+}
+
 export async function deleteServiceAction(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = asString(formData, "id");
@@ -208,6 +287,88 @@ export async function createTeamMemberAction(
 
   revalidatePersonalized();
   return { ok: true, message: "Persona agregada." };
+}
+
+export async function updateTeamMemberAction(
+  id: string,
+  _prev: PersonalizationActionState | null,
+  formData: FormData,
+): Promise<PersonalizationActionState> {
+  await requireAdmin();
+  const teamMemberId = id || asString(formData, "id");
+  if (!teamMemberId) return { ok: false, message: "Persona inválida." };
+
+  const name = asString(formData, "name");
+  const role = asString(formData, "role");
+  const aboutMe = asString(formData, "aboutMe");
+  const imageAlt = asString(formData, "imageAlt") || `Retrato de ${name}`;
+  const removeImage = asString(formData, "removeImage") === "on";
+  const file = formData.get("image");
+
+  const fieldErrors: Record<string, string | undefined> = {};
+  if (name.length < 2) fieldErrors.name = "Escribe el nombre.";
+  if (role.length < 2) fieldErrors.role = "Escribe el rol o nota.";
+  if (aboutMe.length < 10) fieldErrors.aboutMe = "Escribe una descripción más completa.";
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, message: "Revisa los campos de la persona.", fieldErrors };
+  }
+
+  let removedKey: string | null = null;
+  let replacedOldKey: string | null = null;
+  try {
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.teamMember.findUnique({
+        where: { id: teamMemberId },
+        select: { imageId: true },
+      });
+      if (!existing) throw new Error("La persona ya no existe.");
+
+      let imageId = existing.imageId;
+      if (removeImage) {
+        if (existing.imageId) removedKey = await deleteStoredSiteImageRecord(tx as unknown as typeof prisma, existing.imageId);
+        imageId = null;
+      } else {
+        const replaced = await replaceImage(tx, existing.imageId, file, "site/team");
+        imageId = replaced.imageId;
+        replacedOldKey = replaced.oldKey;
+      }
+
+      await tx.teamMember.update({
+        where: { id: teamMemberId },
+        data: { name, role, aboutMe, imageAlt, imageId },
+      });
+    });
+    await deleteObject(removedKey);
+    await deleteObject(replacedOldKey);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "No se pudo actualizar la tarjeta." };
+  }
+
+  revalidatePersonalized();
+  return { ok: true, message: "Tarjeta actualizada." };
+}
+
+export async function materializeDefaultTeamMembersAction(): Promise<void> {
+  await requireAdmin();
+  try {
+    await prisma.$transaction(async (tx) => {
+      if ((await tx.teamMember.count()) > 0) return;
+      for (const [index, person] of NOSOTRXS.equipo.entries()) {
+        await tx.teamMember.create({
+          data: {
+            name: person.name,
+            role: person.role,
+            aboutMe: person.aboutMe,
+            imageAlt: `Retrato de ${person.name}`,
+            sortOrder: index + 1,
+          },
+        });
+      }
+    });
+  } catch {
+    // Ignore concurrent materialization or stale defaults.
+  }
+  revalidatePersonalized();
 }
 
 export async function deleteTeamMemberAction(formData: FormData): Promise<void> {

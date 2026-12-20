@@ -17,9 +17,10 @@ export function BookingPlanner({ services }: { services: BookingService[] }) {
   const [date, setDate] = useState("");
   const [name, setName] = useState("");
 
-  const message = selected
+  const selectedService = services.find((service) => service.id === selected) ?? null;
+  const message = selectedService
     ? [
-        WA_MESSAGES.service(selected),
+        WA_MESSAGES.service(selectedService.title),
         name ? `Mi nombre es ${name}.` : "",
         date ? `Fecha preferida: ${date}.` : "",
       ]
@@ -41,40 +42,43 @@ export function BookingPlanner({ services }: { services: BookingService[] }) {
         </div>
 
         <div className="service-list" style={{ marginBottom: "var(--space-6)" }}>
-          {services.map((service) => (
-            <article
-              className={`service-card${selected === service.title ? " service-card--selected" : ""}`}
-              key={service.id}
-            >
-              <div className="service-card__media">
-                <img
-                  src={service.imageUrl || "/assets/img/image-fallback.svg"}
-                  alt={service.imageAlt || service.title}
-                  className="service-card__image"
-                  loading="lazy"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (img.src.endsWith("/assets/img/image-fallback.svg")) return;
-                    img.src = "/assets/img/image-fallback.svg";
-                  }}
-                />
-              </div>
-              <div className="service-card__content">
-                <div>
-                  <h3>{service.title}</h3>
-                  <p>{service.shortDescription}</p>
+          {services.map((service) => {
+            const isSelected = selected === service.id;
+            return (
+              <article
+                className={`service-card${isSelected ? " service-card--selected" : ""}`}
+                key={service.id}
+              >
+                <div className="service-card__media">
+                  <img
+                    src={service.imageUrl || "/assets/img/image-fallback.svg"}
+                    alt={service.imageAlt || service.title}
+                    className="service-card__image"
+                    loading="lazy"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.src.endsWith("/assets/img/image-fallback.svg")) return;
+                      img.src = "/assets/img/image-fallback.svg";
+                    }}
+                  />
                 </div>
-                <button
-                  type="button"
-                  className={`btn ${selected === service.title ? "btn--primary" : "btn--secondary"} btn--sm`}
-                  aria-pressed={selected === service.title}
-                  onClick={() => setSelected(service.title)}
-                >
-                  {selected === service.title ? "Seleccionado" : "Seleccionar"}
-                </button>
-              </div>
-            </article>
-          ))}
+                <div className="service-card__content">
+                  <div className="service-card__copy">
+                    <h3>{service.title}</h3>
+                    <p>{service.shortDescription}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`btn ${isSelected ? "btn--primary" : "btn--secondary"} btn--sm service-card__select`}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelected((prev) => (prev === service.id ? null : service.id))}
+                  >
+                    {isSelected ? "Seleccionado" : "Seleccionar"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
         <div className="booking surface-espresso">
@@ -119,7 +123,7 @@ export function BookingPlanner({ services }: { services: BookingService[] }) {
             </div>
             <div className="field">
               <span className="field-hint">
-                {selected ? `Servicio seleccionado: ${selected}` : "Selecciona un servicio de la lista anterior."}
+                {selectedService ? `Servicio seleccionado: ${selectedService.title}` : "Selecciona un servicio de la lista anterior."}
               </span>
             </div>
             <button

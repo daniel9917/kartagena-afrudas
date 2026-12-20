@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { HomeLineConfig } from "@/lib/site/personalization";
+import type { HomeLineConfig, ServiceConfig, TeamMemberConfig } from "@/lib/site/personalization";
 import type { PersonalizationActionState } from "@/lib/admin/personalization";
 import type { LoginBackgroundActionState } from "@/lib/admin/login-background-actions";
 import {
@@ -9,8 +9,12 @@ import {
   createTeamMemberAction,
   deleteServiceAction,
   deleteTeamMemberAction,
+  materializeDefaultServicesAction,
+  materializeDefaultTeamMembersAction,
   updateHomeLineAction,
   updateMissionImageAction,
+  updateServiceAction,
+  updateTeamMemberAction,
 } from "@/lib/admin/personalization";
 import { updateAdminLoginBackgroundAction } from "@/lib/admin/login-background-actions";
 import type { LineKey } from "@/lib/content";
@@ -23,7 +27,7 @@ function Feedback({ state }: { state: { ok: boolean; message: string } | null })
   return <p className="checkout-error" role="alert">{state.message}</p>;
 }
 
-function Img({ src, alt, className }: { src: string; alt: string; className?: string }) {
+export function Img({ src, alt, className }: { src: string; alt: string; className?: string }) {
   return (
     <img
       src={src}
@@ -121,6 +125,60 @@ export function NewServiceForm() {
   );
 }
 
+export function EditServiceForm({ initial }: { initial: ServiceConfig }) {
+  const action = updateServiceAction.bind(null, initial.id);
+  const [state, formAction, isPending] = useActionState(action, null);
+  const err = state?.fieldErrors ?? {};
+  return (
+    <form action={formAction} className="personalize-item__edit">
+      <Feedback state={state} />
+      <div className="personalize-preview personalize-preview--compact">
+        <Img
+          src={initial.imageUrl || DEFAULT_IMAGE_FALLBACK}
+          alt={initial.imageAlt || initial.title}
+          className="personalize-preview__img"
+        />
+      </div>
+      <div className="form-grid form-grid--two">
+        <div className="field">
+          <label htmlFor={`service-${initial.id}-title`}>Título</label>
+          <input id={`service-${initial.id}-title`} name="title" defaultValue={initial.title} required />
+          {err.title && <span className="field-error">{err.title}</span>}
+        </div>
+        <div className="field">
+          <label htmlFor={`service-${initial.id}-image`}>Cambiar imagen</label>
+          <input id={`service-${initial.id}-image`} name="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor={`service-${initial.id}-description`}>Descripción corta</label>
+        <textarea id={`service-${initial.id}-description`} name="shortDescription" rows={3} defaultValue={initial.shortDescription} required />
+        {err.shortDescription && <span className="field-error">{err.shortDescription}</span>}
+      </div>
+      <div className="field">
+        <label htmlFor={`service-${initial.id}-imageAlt`}>Texto alternativo de imagen</label>
+        <input id={`service-${initial.id}-imageAlt`} name="imageAlt" defaultValue={initial.imageAlt} />
+      </div>
+      {initial.hasCustomImage && (
+        <label className="personalize-check">
+          <input type="checkbox" name="removeImage" /> Quitar imagen personalizada
+        </label>
+      )}
+      <button type="submit" className="btn btn--primary btn--sm" disabled={isPending}>
+        {isPending ? "Guardando…" : "Guardar cambios"}
+      </button>
+    </form>
+  );
+}
+
+export function MaterializeServicesButton() {
+  return (
+    <form action={materializeDefaultServicesAction}>
+      <button type="submit" className="btn btn--secondary btn--sm">Hacer editables los servicios predeterminados</button>
+    </form>
+  );
+}
+
 export function DeleteServiceButton({ id }: { id: string }) {
   return (
     <form action={deleteServiceAction}>
@@ -166,6 +224,67 @@ export function NewTeamMemberForm() {
       <button type="submit" className="btn btn--primary" disabled={isPending}>
         {isPending ? "Creando…" : "Agregar persona"}
       </button>
+    </form>
+  );
+}
+
+export function EditTeamMemberForm({ initial }: { initial: TeamMemberConfig }) {
+  const action = updateTeamMemberAction.bind(null, initial.id);
+  const [state, formAction, isPending] = useActionState(action, null);
+  const err = state?.fieldErrors ?? {};
+  return (
+    <form action={formAction} className="personalize-item__edit">
+      <Feedback state={state} />
+      <div className="personalize-preview personalize-preview--compact personalize-preview--square">
+        <Img
+          src={initial.imageUrl || DEFAULT_IMAGE_FALLBACK}
+          alt={initial.imageAlt || `Retrato de ${initial.name}`}
+          className="personalize-preview__img"
+        />
+      </div>
+      <div className="form-grid form-grid--two">
+        <div className="field">
+          <label htmlFor={`team-${initial.id}-name`}>Nombre</label>
+          <input id={`team-${initial.id}-name`} name="name" defaultValue={initial.name} required />
+          {err.name && <span className="field-error">{err.name}</span>}
+        </div>
+        <div className="field">
+          <label htmlFor={`team-${initial.id}-role`}>Rol / nota</label>
+          <input id={`team-${initial.id}-role`} name="role" defaultValue={initial.role} required />
+          {err.role && <span className="field-error">{err.role}</span>}
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor={`team-${initial.id}-about`}>Descripción</label>
+        <textarea id={`team-${initial.id}-about`} name="aboutMe" rows={3} defaultValue={initial.aboutMe} required />
+        {err.aboutMe && <span className="field-error">{err.aboutMe}</span>}
+      </div>
+      <div className="form-grid form-grid--two">
+        <div className="field">
+          <label htmlFor={`team-${initial.id}-image`}>Cambiar foto</label>
+          <input id={`team-${initial.id}-image`} name="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
+        </div>
+        <div className="field">
+          <label htmlFor={`team-${initial.id}-imageAlt`}>Texto alternativo de imagen</label>
+          <input id={`team-${initial.id}-imageAlt`} name="imageAlt" defaultValue={initial.imageAlt} />
+        </div>
+      </div>
+      {initial.hasCustomImage && (
+        <label className="personalize-check">
+          <input type="checkbox" name="removeImage" /> Quitar foto personalizada
+        </label>
+      )}
+      <button type="submit" className="btn btn--primary btn--sm" disabled={isPending}>
+        {isPending ? "Guardando…" : "Guardar cambios"}
+      </button>
+    </form>
+  );
+}
+
+export function MaterializeTeamButton() {
+  return (
+    <form action={materializeDefaultTeamMembersAction}>
+      <button type="submit" className="btn btn--secondary btn--sm">Hacer editables las tarjetas predeterminadas</button>
     </form>
   );
 }

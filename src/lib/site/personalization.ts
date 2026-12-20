@@ -20,6 +20,7 @@ export type ServiceConfig = {
   shortDescription: string;
   imageUrl: string;
   imageAlt: string;
+  hasCustomImage: boolean;
 };
 
 export type TeamMemberConfig = {
@@ -29,6 +30,7 @@ export type TeamMemberConfig = {
   aboutMe: string;
   imageUrl: string;
   imageAlt: string;
+  hasCustomImage: boolean;
 };
 
 function fallbackHomeLine(line: LineKey): HomeLineConfig {
@@ -49,6 +51,7 @@ function fallbackServices(): ServiceConfig[] {
     shortDescription: "Consulta disponibilidad y detalles de esta sesión por canal directo.",
     imageUrl: DEFAULT_IMAGE_FALLBACK,
     imageAlt: title,
+    hasCustomImage: false,
   }));
 }
 
@@ -60,6 +63,7 @@ function fallbackTeam(): TeamMemberConfig[] {
     aboutMe: p.aboutMe,
     imageUrl: p.portrait ?? DEFAULT_IMAGE_FALLBACK,
     imageAlt: `Retrato de ${p.name}`,
+    hasCustomImage: false,
   }));
 }
 
@@ -102,6 +106,7 @@ export async function getServices(): Promise<ServiceConfig[]> {
       shortDescription: row.shortDescription,
       imageUrl: siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK,
       imageAlt: row.imageAlt || row.title,
+      hasCustomImage: Boolean(row.imageId),
     }));
   } catch {
     return fallbackServices();
@@ -124,6 +129,7 @@ export async function getTeamMembers(): Promise<TeamMemberConfig[]> {
       aboutMe: row.aboutMe,
       imageUrl: siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK,
       imageAlt: row.imageAlt || `Retrato de ${row.name}`,
+      hasCustomImage: Boolean(row.imageId),
     }));
   } catch {
     return fallbackTeam();

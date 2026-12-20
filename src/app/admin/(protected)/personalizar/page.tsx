@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { getHomeLineSettings, getMissionImage, getServices, getTeamMembers } from "@/lib/site/personalization";
 import { getAdminLoginBackground } from "@/lib/admin/login-background-server";
 import { LINES } from "@/lib/content";
-import { AdminLoginBackgroundForm, HomeLineForm, MissionImageForm, NewServiceForm, NewTeamMemberForm, DeleteServiceButton, DeleteTeamMemberButton } from "./PersonalizationForms";
+import { AdminLoginBackgroundForm, HomeLineForm, MissionImageForm, NewServiceForm, NewTeamMemberForm, DeleteServiceButton, DeleteTeamMemberButton, EditServiceForm, EditTeamMemberForm, MaterializeServicesButton, MaterializeTeamButton, Img } from "./PersonalizationForms";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,9 @@ export default async function PersonalizarPage() {
     getMissionImage(),
     getAdminLoginBackground(),
   ]);
+
+  const hasDefaultServices = services.some((service) => service.id.startsWith("default-"));
+  const hasDefaultTeam = team.some((person) => person.id.startsWith("default-"));
 
   return (
     <div className="personalize-page">
@@ -43,14 +46,15 @@ export default async function PersonalizarPage() {
           <div>
             <p className="eyebrow">Línea Cuidado</p>
             <h2 className="h3" id="p-services">Servicios</h2>
-            <p className="body-copy">Agrega o elimina servicios. La imagen es opcional; si no hay imagen se mostrará un marcador.</p>
+            <p className="body-copy">Agrega, edita o elimina servicios. La imagen es opcional; si no hay imagen se mostrará un marcador.</p>
           </div>
+          {hasDefaultServices && <MaterializeServicesButton />}
         </div>
         <div className="personalize-list">
           {services.map((service) => (
             <article key={service.id} className="personalize-item">
               <div className="personalize-item__media">
-                {service.imageUrl ? <img src={service.imageUrl} alt={service.imageAlt} onError={(e)=>{const img=e.currentTarget; if(img.src.endsWith("/assets/img/image-fallback.svg")) return; img.src="/assets/img/image-fallback.svg";}} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
+                {service.imageUrl ? <Img src={service.imageUrl} alt={service.imageAlt} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
               </div>
               <div className="personalize-item__body">
                 <h3>{service.title}</h3>
@@ -58,11 +62,12 @@ export default async function PersonalizarPage() {
               </div>
               <div className="personalize-item__actions">
                 {service.id.startsWith("default-") ? (
-                  <span className="craft-note">Predeterminado (se reemplaza al crear servicios en BD)</span>
+                  <span className="craft-note">Predeterminado (hazlo editable para modificarlo)</span>
                 ) : (
                   <DeleteServiceButton id={service.id} />
                 )}
               </div>
+              {!service.id.startsWith("default-") && <EditServiceForm initial={service} />}
             </article>
           ))}
         </div>
@@ -77,14 +82,15 @@ export default async function PersonalizarPage() {
           <div>
             <p className="eyebrow">Nosotrxs</p>
             <h2 className="h3" id="p-team">Equipo</h2>
-            <p className="body-copy">Agrega o elimina tarjetas del equipo.</p>
+            <p className="body-copy">Agrega, edita o elimina tarjetas del equipo.</p>
           </div>
+          {hasDefaultTeam && <MaterializeTeamButton />}
         </div>
         <div className="personalize-list">
           {team.map((person) => (
             <article key={person.id} className="personalize-item">
               <div className="personalize-item__media personalize-item__media--square">
-                {person.imageUrl ? <img src={person.imageUrl} alt={person.imageAlt} onError={(e)=>{const img=e.currentTarget; if(img.src.endsWith("/assets/img/image-fallback.svg")) return; img.src="/assets/img/image-fallback.svg";}} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
+                {person.imageUrl ? <Img src={person.imageUrl} alt={person.imageAlt} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
               </div>
               <div className="personalize-item__body">
                 <p className="craft-note" style={{ margin: 0 }}>{person.role}</p>
@@ -93,11 +99,12 @@ export default async function PersonalizarPage() {
               </div>
               <div className="personalize-item__actions">
                 {person.id.startsWith("default-") ? (
-                  <span className="craft-note">Predeterminado (se reemplaza al crear tarjetas en BD)</span>
+                  <span className="craft-note">Predeterminado (hazlo editable para modificarlo)</span>
                 ) : (
                   <DeleteTeamMemberButton id={person.id} />
                 )}
               </div>
+              {!person.id.startsWith("default-") && <EditTeamMemberForm initial={person} />}
             </article>
           ))}
         </div>

@@ -69,7 +69,8 @@ export async function createProductAction(
       imageUrl = await saveProductImage(parsed.imageFile, productId);
     }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "No se pudo guardar la imagen." };
+    const message = error instanceof Error ? error.message : "No se pudo guardar la imagen.";
+    return { ok: false, message, fieldErrors: { image: message } };
   }
 
   try {
@@ -129,7 +130,8 @@ export async function updateProductAction(
       imageUrl = (await saveProductImage(parsed.imageFile, productId)) ?? undefined;
     }
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "No se pudo guardar la imagen." };
+    const message = error instanceof Error ? error.message : "No se pudo guardar la imagen.";
+    return { ok: false, message, fieldErrors: { image: message } };
   }
 
   try {

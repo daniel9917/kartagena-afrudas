@@ -38,11 +38,11 @@ export default async function MemoriaYRaizPage() {
           </div>
           <div className="manifesto__art">
             <Image
-              src={missionImage.imageUrl}
+              src={missionImage.imageUrl || "/assets/img/image-fallback.svg"}
               alt={missionImage.imageAlt || "Arte principal de Kartagena Afrudas"}
               width={894}
               height={959}
-              unoptimized={missionImage.imageUrl.startsWith("/api/site-images/")}
+              unoptimized
             />
           </div>
         </div>

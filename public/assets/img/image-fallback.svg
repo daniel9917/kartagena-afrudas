@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Imagen no disponible">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#efe3d4"/>
+      <stop offset="100%" stop-color="#d8c3ae"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#g)"/>
+  <g fill="none" stroke="#8a5a44" stroke-width="10" opacity=".35">
+    <path d="M350 640c70-130 180-210 250-210s180 80 250 210"/>
+    <path d="M430 470c40 55 95 90 170 90s130-35 170-90"/>
+    <path d="M470 360c35 45 80 70 130 70s95-25 130-70"/>
+  </g>
+  <circle cx="600" cy="350" r="92" fill="none" stroke="#5a3a2e" stroke-width="10" opacity=".35"/>
+  <text x="600" y="760" text-anchor="middle" font-family="Georgia, serif" font-size="42" fill="#5a3a2e" opacity=".8">Kartagena Afrudas</text>
+</svg>

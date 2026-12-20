@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/guards";
-import { readImageUpload } from "@/lib/admin/site-images";
+import {
+  createStoredSiteImage,
+  deleteStoredSiteImageRecord,
+  replaceStoredSiteImage,
+} from "@/lib/admin/site-images";
 import { LINES, type LineKey } from "@/lib/content";
+import { deleteObject } from "@/lib/storage/object-storage";
 
 export type PersonalizationActionState = {
   ok: boolean;
@@ -39,14 +44,15 @@ function revalidatePersonalized() {
   revalidatePath("/admin/personalizar");
 }
 
-async function replaceImage(tx: typeof prisma, existingImageId: string | null | undefined, file: FormDataEntryValue | null) {
-  const upload = await readImageUpload(file);
-  if (!upload) return { imageId: existingImageId ?? null, changed: false };
-  const created = await tx.siteImage.create({ data: upload, select: { id: true } });
-  if (existingImageId) {
-    await tx.siteImage.delete({ where: { id: existingImageId } }).catch(() => undefined);
-  }
-  return { imageId: created.id, changed: true };
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+async function replaceImage(
+  tx: Tx,
+  existingImageId: string | null | undefined,
+  file: FormDataEntryValue | null,
+  prefix: string,
+) {
+  return replaceStoredSiteImage(tx as unknown as typeof prisma, existingImageId, file, prefix);
 }
 
 export async function updateHomeLineAction(
@@ -72,6 +78,8 @@ export async function updateHomeLineAction(
     return { ok: false, message: "Revisa los campos de la tarjeta.", fieldErrors };
   }
 
+  let removedKey: string | null = null;
+  let replacedOldKey: string | null = null;
   try {
     await prisma.$transaction(async (tx) => {
       const existing = await tx.homeLineSetting.findUnique({
@@ -81,13 +89,12 @@ export async function updateHomeLineAction(
 
       let imageId = existing?.imageId ?? null;
       if (removeImage) {
-        if (existing?.imageId) {
-          await tx.siteImage.delete({ where: { id: existing.imageId } }).catch(() => undefined);
-        }
+        if (existing?.imageId) removedKey = await deleteStoredSiteImageRecord(tx as unknown as typeof prisma, existing.imageId);
         imageId = null;
       } else {
-        const replaced = await replaceImage(tx as unknown as typeof prisma, existing?.imageId, file);
+        const replaced = await replaceImage(tx, existing?.imageId, file, `site/home/${line}`);
         imageId = replaced.imageId;
+        replacedOldKey = replaced.oldKey;
       }
 
       await tx.homeLineSetting.upsert({
@@ -96,6 +103,8 @@ export async function updateHomeLineAction(
         create: { line, description, tags, imageAlt, imageId },
       });
     });
+    await deleteObject(removedKey);
+    await deleteObject(replacedOldKey);
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "No se pudo guardar la tarjeta." };
   }
@@ -124,11 +133,8 @@ export async function createServiceAction(
   try {
     await prisma.$transaction(async (tx) => {
       let imageId: string | null = null;
-      const upload = await readImageUpload(file);
-      if (upload) {
-        const image = await tx.siteImage.create({ data: upload, select: { id: true } });
-        imageId = image.id;
-      }
+      const createdImage = await createStoredSiteImage(tx as unknown as typeof prisma, file, "site/services");
+      if (createdImage) imageId = createdImage.id;
       const last = await tx.service.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
       await tx.service.create({
         data: {
@@ -153,12 +159,14 @@ export async function deleteServiceAction(formData: FormData): Promise<void> {
   const id = asString(formData, "id");
   if (!id) return;
   try {
+    let keyToDelete: string | null = null;
     await prisma.$transaction(async (tx) => {
       const existing = await tx.service.findUnique({ where: { id }, select: { imageId: true } });
       if (!existing) return;
+      if (existing.imageId) keyToDelete = await deleteStoredSiteImageRecord(tx as unknown as typeof prisma, existing.imageId);
       await tx.service.delete({ where: { id } });
-      if (existing.imageId) await tx.siteImage.delete({ where: { id: existing.imageId } }).catch(() => undefined);
     });
+    await deleteObject(keyToDelete);
   } catch {
     // ignore missing/stale records
   }
@@ -187,11 +195,8 @@ export async function createTeamMemberAction(
   try {
     await prisma.$transaction(async (tx) => {
       let imageId: string | null = null;
-      const upload = await readImageUpload(file);
-      if (upload) {
-        const image = await tx.siteImage.create({ data: upload, select: { id: true } });
-        imageId = image.id;
-      }
+      const createdImage = await createStoredSiteImage(tx as unknown as typeof prisma, file, "site/team");
+      if (createdImage) imageId = createdImage.id;
       const last = await tx.teamMember.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
       await tx.teamMember.create({
         data: { name, role, aboutMe, imageAlt, imageId, sortOrder: (last?.sortOrder ?? 0) + 1 },
@@ -210,12 +215,14 @@ export async function deleteTeamMemberAction(formData: FormData): Promise<void> 
   const id = asString(formData, "id");
   if (!id) return;
   try {
+    let keyToDelete: string | null = null;
     await prisma.$transaction(async (tx) => {
       const existing = await tx.teamMember.findUnique({ where: { id }, select: { imageId: true } });
       if (!existing) return;
+      if (existing.imageId) keyToDelete = await deleteStoredSiteImageRecord(tx as unknown as typeof prisma, existing.imageId);
       await tx.teamMember.delete({ where: { id } });
-      if (existing.imageId) await tx.siteImage.delete({ where: { id: existing.imageId } }).catch(() => undefined);
     });
+    await deleteObject(keyToDelete);
   } catch {
     // ignore
   }
@@ -231,6 +238,8 @@ export async function updateMissionImageAction(
   const removeImage = asString(formData, "removeImage") === "on";
   const file = formData.get("image");
 
+  let removedKey: string | null = null;
+  let replacedOldKey: string | null = null;
   try {
     await prisma.$transaction(async (tx) => {
       const existing = await tx.siteSetting.findUnique({
@@ -239,14 +248,12 @@ export async function updateMissionImageAction(
       });
       let imageId = existing?.imageId ?? null;
       if (removeImage) {
-        if (existing?.imageId) await tx.siteImage.delete({ where: { id: existing.imageId } }).catch(() => undefined);
+        if (existing?.imageId) removedKey = await deleteStoredSiteImageRecord(tx as unknown as typeof prisma, existing.imageId);
         imageId = null;
       } else {
-        const replaced = await replaceImage(tx as unknown as typeof prisma, existing?.imageId, file);
+        const replaced = await replaceImage(tx, existing?.imageId, file, "site/mission");
         imageId = replaced.imageId;
-        if (!replaced.changed && !existing) {
-          // nothing uploaded and no record
-        }
+        replacedOldKey = replaced.oldKey;
       }
       await tx.siteSetting.upsert({
         where: { key: "memoria.misionImage" },
@@ -254,6 +261,8 @@ export async function updateMissionImageAction(
         create: { key: "memoria.misionImage", imageId, imageAlt },
       });
     });
+    await deleteObject(removedKey);
+    await deleteObject(replacedOldKey);
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "No se pudo actualizar la imagen." };
   }

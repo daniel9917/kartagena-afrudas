@@ -13,11 +13,11 @@ type Props = { searchParams: Promise<{ next?: string }> };
 
 export default async function AdminLoginPage({ searchParams }: Props) {
   const { next } = await searchParams;
-  const backgroundImage = await getAdminLoginBackground();
+  const background = await getAdminLoginBackground();
   return (
     <main className="admin-login">
       <div className="admin-login__card">
-        <div className="admin-login__bg" style={{ backgroundImage: `url("${backgroundImage}")` }} aria-hidden="true" />
+        <div className="admin-login__bg" style={{ backgroundImage: `url("${background.imageUrl}")` }} aria-hidden="true" />
         <div className="admin-login__content">
           <Link href="/" className="admin-login__brand" aria-label="Volver al inicio">
             <Image src="/assets/brand/ka-isotype-transparent_v2.webp" alt="" width={56} height={56} />

@@ -31,20 +31,13 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
         className="product-card__media"
         style={{ "--pattern": `url("${pattern}")` } as CSSProperties}
       >
-        {product.image ? (
-          <Image
-            src={product.image}
-            alt={product.imageAlt}
-            fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          />
-        ) : (
-          <span
-            className="product-card__pattern"
-            role="img"
-            aria-label={`Detalle textil para ${product.name}`}
-          />
-        )}
+        <Image
+          src={product.image || "/assets/img/image-fallback.svg"}
+          alt={product.imageAlt || product.name}
+          fill
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          unoptimized
+        />
       </div>
 
       <div className="product-card__body">

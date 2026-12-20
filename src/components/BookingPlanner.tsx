@@ -47,13 +47,17 @@ export function BookingPlanner({ services }: { services: BookingService[] }) {
               key={service.id}
             >
               <div className="service-card__media">
-                {service.imageUrl ? (
-                  <img src={service.imageUrl} alt={service.imageAlt || service.title} className="service-card__image" loading="lazy" />
-                ) : (
-                  <div className="service-card__placeholder" aria-hidden="true">
-                    <span className="service-card__placeholder-mark">KA</span>
-                  </div>
-                )}
+                <img
+                  src={service.imageUrl || "/assets/img/image-fallback.svg"}
+                  alt={service.imageAlt || service.title}
+                  className="service-card__image"
+                  loading="lazy"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.src.endsWith("/assets/img/image-fallback.svg")) return;
+                    img.src = "/assets/img/image-fallback.svg";
+                  }}
+                />
               </div>
               <div className="service-card__content">
                 <div>

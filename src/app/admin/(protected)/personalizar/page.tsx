@@ -50,7 +50,7 @@ export default async function PersonalizarPage() {
           {services.map((service) => (
             <article key={service.id} className="personalize-item">
               <div className="personalize-item__media">
-                {service.imageUrl ? <img src={service.imageUrl} alt={service.imageAlt} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
+                {service.imageUrl ? <img src={service.imageUrl} alt={service.imageAlt} onError={(e)=>{const img=e.currentTarget; if(img.src.endsWith("/assets/img/image-fallback.svg")) return; img.src="/assets/img/image-fallback.svg";}} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
               </div>
               <div className="personalize-item__body">
                 <h3>{service.title}</h3>
@@ -84,7 +84,7 @@ export default async function PersonalizarPage() {
           {team.map((person) => (
             <article key={person.id} className="personalize-item">
               <div className="personalize-item__media personalize-item__media--square">
-                {person.imageUrl ? <img src={person.imageUrl} alt={person.imageAlt} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
+                {person.imageUrl ? <img src={person.imageUrl} alt={person.imageAlt} onError={(e)=>{const img=e.currentTarget; if(img.src.endsWith("/assets/img/image-fallback.svg")) return; img.src="/assets/img/image-fallback.svg";}} /> : <div className="personalize-item__placeholder" aria-hidden="true" />}
               </div>
               <div className="personalize-item__body">
                 <p className="craft-note" style={{ margin: 0 }}>{person.role}</p>
@@ -123,10 +123,10 @@ export default async function PersonalizarPage() {
           <div>
             <p className="eyebrow">Acceso admin</p>
             <h2 className="h3" id="p-login-bg">Fondo del inicio de sesión</h2>
-            <p className="body-copy">Elige la imagen de fondo de la tarjeta de acceso. Opciones disponibles en assets del proyecto.</p>
+            <p className="body-copy">Imagen global (administrada) para el acceso admin. Se guarda en object storage privado y se sirve por proxy.</p>
           </div>
         </div>
-        <AdminLoginBackgroundForm currentValue={loginBackground} />
+        <AdminLoginBackgroundForm currentValue={loginBackground.imageUrl} currentAlt={loginBackground.imageAlt} hasCustomImage={Boolean(loginBackground.imageId)} />
       </section>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { HomeLineConfig } from "@/lib/site/personalization";
 import type { PersonalizationActionState } from "@/lib/admin/personalization";
+import type { LoginBackgroundActionState } from "@/lib/admin/login-background-actions";
 import {
   createServiceAction,
   createTeamMemberAction,
@@ -12,16 +13,29 @@ import {
   updateMissionImageAction,
 } from "@/lib/admin/personalization";
 import { updateAdminLoginBackgroundAction } from "@/lib/admin/login-background-actions";
-import {
-  ADMIN_LOGIN_BACKGROUNDS,
-  type AdminLoginBackgroundOption,
-} from "@/lib/admin/login-background";
 import type { LineKey } from "@/lib/content";
 
-function Feedback({ state }: { state: PersonalizationActionState | null }) {
+const DEFAULT_IMAGE_FALLBACK = "/assets/img/image-fallback.svg";
+
+function Feedback({ state }: { state: { ok: boolean; message: string } | null }) {
   if (!state) return null;
   if (state.ok) return <p className="form-success" role="status">{state.message}</p>;
   return <p className="checkout-error" role="alert">{state.message}</p>;
+}
+
+function Img({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      onError={(e) => {
+        const img = e.currentTarget;
+        if (img.src.endsWith(DEFAULT_IMAGE_FALLBACK)) return;
+        img.src = DEFAULT_IMAGE_FALLBACK;
+      }}
+    />
+  );
 }
 
 export function HomeLineForm({
@@ -41,11 +55,7 @@ export function HomeLineForm({
       <h3 className="h3" style={{ fontSize: "1.2rem", marginBottom: ".25rem" }}>{title}</h3>
       <Feedback state={state} />
       <div className="personalize-preview">
-        {initial.imageUrl ? (
-          <img src={initial.imageUrl} alt={initial.imageAlt || title} className="personalize-preview__img" />
-        ) : (
-          <div className="personalize-preview__empty">Sin imagen personalizada (se usa el patrón actual)</div>
-        )}
+        <Img src={initial.imageUrl || DEFAULT_IMAGE_FALLBACK} alt={initial.imageAlt || title} className="personalize-preview__img" />
       </div>
       <div className="field">
         <label htmlFor={`${line}-image`}>Imagen de tarjeta</label>
@@ -55,7 +65,7 @@ export function HomeLineForm({
         <label htmlFor={`${line}-imageAlt`}>Texto alternativo de imagen</label>
         <input id={`${line}-imageAlt`} name="imageAlt" defaultValue={initial.imageAlt} />
       </div>
-      {initial.imageUrl && (
+      {initial.imageUrl && !initial.imageUrl.includes("image-fallback") && (
         <label className="personalize-check">
           <input type="checkbox" name="removeImage" /> Quitar imagen personalizada
         </label>
@@ -175,7 +185,7 @@ export function MissionImageForm({ initial }: { initial: { imageUrl: string; ima
     <form action={formAction} className="form-grid" style={{ maxWidth: 760 }}>
       <Feedback state={state} />
       <div className="personalize-preview personalize-preview--mission">
-        <img src={initial.imageUrl} alt={initial.imageAlt} className="personalize-preview__img" />
+        <Img src={initial.imageUrl || DEFAULT_IMAGE_FALLBACK} alt={initial.imageAlt} className="personalize-preview__img" />
       </div>
       <div className="field">
         <label htmlFor="mission-image">Nueva imagen</label>
@@ -197,38 +207,33 @@ export function MissionImageForm({ initial }: { initial: { imageUrl: string; ima
 
 export function AdminLoginBackgroundForm({
   currentValue,
-  options = ADMIN_LOGIN_BACKGROUNDS,
+  currentAlt,
+  hasCustomImage,
 }: {
   currentValue: string;
-  options?: readonly AdminLoginBackgroundOption[];
+  currentAlt: string;
+  hasCustomImage: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(updateAdminLoginBackgroundAction, null);
   return (
-    <form action={formAction} className="form-grid">
+    <form action={formAction} className="form-grid" style={{ maxWidth: 760 }}>
       <Feedback state={state} />
-      <div className="personalize-bg-grid" role="radiogroup" aria-label="Fondo de acceso administrativo">
-        {options.map((option) => {
-          const checked = option.value === currentValue;
-          return (
-            <label key={option.value} className={`personalize-bg-option${checked ? " is-selected" : ""}`}>
-              <input
-                type="radio"
-                name="background"
-                value={option.value}
-                defaultChecked={checked}
-                className="personalize-bg-option__input"
-              />
-              <span className="personalize-bg-option__media">
-                <img src={option.value} alt={`Fondo ${option.label.toLowerCase()}`} />
-              </span>
-              <span className="personalize-bg-option__meta">
-                <span className="personalize-bg-option__label">{option.label}</span>
-                <span className="personalize-bg-option__value">{option.value.split("/").pop()}</span>
-              </span>
-            </label>
-          );
-        })}
+      <div className="personalize-preview personalize-preview--mission">
+        <Img src={currentValue || DEFAULT_IMAGE_FALLBACK} alt={currentAlt || "Fondo de acceso administrativo"} className="personalize-preview__img" />
       </div>
+      <div className="field">
+        <label htmlFor="login-bg-image">Nueva imagen de fondo (global)</label>
+        <input id="login-bg-image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
+      </div>
+      <div className="field">
+        <label htmlFor="login-bg-alt">Texto alternativo</label>
+        <input id="login-bg-alt" name="imageAlt" defaultValue={currentAlt} />
+      </div>
+      {hasCustomImage && (
+        <label className="personalize-check">
+          <input type="checkbox" name="removeImage" /> Volver al fondo predeterminado
+        </label>
+      )}
       <button type="submit" className="btn btn--primary" disabled={isPending}>
         {isPending ? "Guardando…" : "Guardar fondo"}
       </button>

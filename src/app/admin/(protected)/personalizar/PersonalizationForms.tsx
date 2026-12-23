@@ -1,19 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import type { HomeLineConfig, ServiceConfig, TeamMemberConfig } from "@/lib/site/personalization";
+import type { HomeLineConfig, TeamMemberConfig } from "@/lib/site/personalization";
 import type { PersonalizationActionState } from "@/lib/admin/personalization";
 import type { LoginBackgroundActionState } from "@/lib/admin/login-background-actions";
 import {
-  createServiceAction,
   createTeamMemberAction,
-  deleteServiceAction,
   deleteTeamMemberAction,
-  materializeDefaultServicesAction,
   materializeDefaultTeamMembersAction,
   updateHomeLineAction,
   updateMissionImageAction,
-  updateServiceAction,
   updateTeamMemberAction,
 } from "@/lib/admin/personalization";
 import { updateAdminLoginBackgroundAction } from "@/lib/admin/login-background-actions";
@@ -88,102 +84,6 @@ export function HomeLineForm({
       <button type="submit" className="btn btn--primary" disabled={isPending}>
         {isPending ? "Guardando…" : "Guardar tarjeta"}
       </button>
-    </form>
-  );
-}
-
-export function NewServiceForm() {
-  const [state, formAction, isPending] = useActionState(createServiceAction, null);
-  const err = state?.fieldErrors ?? {};
-  return (
-    <form action={formAction} className="form-grid" style={{ marginTop: "1rem" }}>
-      <Feedback state={state} />
-      <div className="form-grid form-grid--two">
-        <div className="field">
-          <label htmlFor="service-title">Título</label>
-          <input id="service-title" name="title" required />
-          {err.title && <span className="field-error">{err.title}</span>}
-        </div>
-        <div className="field">
-          <label htmlFor="service-image">Imagen</label>
-          <input id="service-image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
-        </div>
-      </div>
-      <div className="field">
-        <label htmlFor="service-description">Descripción corta</label>
-        <textarea id="service-description" name="shortDescription" rows={3} required />
-        {err.shortDescription && <span className="field-error">{err.shortDescription}</span>}
-      </div>
-      <div className="field">
-        <label htmlFor="service-imageAlt">Texto alternativo de imagen</label>
-        <input id="service-imageAlt" name="imageAlt" placeholder="Opcional" />
-      </div>
-      <button type="submit" className="btn btn--primary" disabled={isPending}>
-        {isPending ? "Creando…" : "Agregar servicio"}
-      </button>
-    </form>
-  );
-}
-
-export function EditServiceForm({ initial }: { initial: ServiceConfig }) {
-  const action = updateServiceAction.bind(null, initial.id);
-  const [state, formAction, isPending] = useActionState(action, null);
-  const err = state?.fieldErrors ?? {};
-  return (
-    <form action={formAction} className="personalize-item__edit">
-      <Feedback state={state} />
-      <div className="personalize-preview personalize-preview--compact">
-        <Img
-          src={initial.imageUrl || DEFAULT_IMAGE_FALLBACK}
-          alt={initial.imageAlt || initial.title}
-          className="personalize-preview__img"
-        />
-      </div>
-      <div className="form-grid form-grid--two">
-        <div className="field">
-          <label htmlFor={`service-${initial.id}-title`}>Título</label>
-          <input id={`service-${initial.id}-title`} name="title" defaultValue={initial.title} required />
-          {err.title && <span className="field-error">{err.title}</span>}
-        </div>
-        <div className="field">
-          <label htmlFor={`service-${initial.id}-image`}>Cambiar imagen</label>
-          <input id={`service-${initial.id}-image`} name="image" type="file" accept="image/png,image/jpeg,image/webp,image/avif" />
-        </div>
-      </div>
-      <div className="field">
-        <label htmlFor={`service-${initial.id}-description`}>Descripción corta</label>
-        <textarea id={`service-${initial.id}-description`} name="shortDescription" rows={3} defaultValue={initial.shortDescription} required />
-        {err.shortDescription && <span className="field-error">{err.shortDescription}</span>}
-      </div>
-      <div className="field">
-        <label htmlFor={`service-${initial.id}-imageAlt`}>Texto alternativo de imagen</label>
-        <input id={`service-${initial.id}-imageAlt`} name="imageAlt" defaultValue={initial.imageAlt} />
-      </div>
-      {initial.hasCustomImage && (
-        <label className="personalize-check">
-          <input type="checkbox" name="removeImage" /> Quitar imagen personalizada
-        </label>
-      )}
-      <button type="submit" className="btn btn--primary btn--sm" disabled={isPending}>
-        {isPending ? "Guardando…" : "Guardar cambios"}
-      </button>
-    </form>
-  );
-}
-
-export function MaterializeServicesButton() {
-  return (
-    <form action={materializeDefaultServicesAction}>
-      <button type="submit" className="btn btn--secondary btn--sm">Hacer editables los servicios predeterminados</button>
-    </form>
-  );
-}
-
-export function DeleteServiceButton({ id }: { id: string }) {
-  return (
-    <form action={deleteServiceAction}>
-      <input type="hidden" name="id" value={id} />
-      <button type="submit" className="btn btn--secondary btn--sm">Eliminar</button>
     </form>
   );
 }

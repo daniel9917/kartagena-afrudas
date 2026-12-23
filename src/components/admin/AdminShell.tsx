@@ -61,8 +61,18 @@ function LogoutIcon({ className }: IconProps) {
   );
 }
 
+function ServicesIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M12 3.5c-2.5 0-4.5 2-4.5 4.5 0 1.6.8 3 2.1 3.8L8 19.5h8l-1.6-7.7A4.5 4.5 0 0 0 16.5 8c0-2.5-2-4.5-4.5-4.5Z" />
+      <path d="M9 12h6" />
+    </svg>
+  );
+}
+
 const NAV = [
   { href: "/admin/products", label: "Productos", icon: ProductsIcon, adminOnly: false },
+  { href: "/admin/services", label: "Servicios", icon: ServicesIcon, adminOnly: false },
   { href: "/admin/calendar", label: "Calendario", icon: CalendarIcon, adminOnly: false },
   { href: "/admin/personalizar", label: "Personalizar", icon: PersonalizeIcon, adminOnly: true },
   { href: "/admin/users/new", label: "Crear usuario mod", icon: UserAddIcon, adminOnly: true },

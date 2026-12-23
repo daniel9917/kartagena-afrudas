@@ -28,6 +28,14 @@ const DEFAULT_IMAGE_FALLBACK = "/assets/img/image-fallback.svg";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_MB = 5;
 const MAX_IMAGES = 5;
+type PickedFile = { id: string; file: File; preview: string };
+
+function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
+  if (!input) return;
+  const dt = new DataTransfer();
+  files.forEach((file) => dt.items.add(file));
+  input.files = dt.files;
+}
 
 function imageSizeMessage(file: File) {
   const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
@@ -52,7 +60,7 @@ export function ProductForm({
 }) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const [picked, setPicked] = useState<PickedFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastHandledMessageRef = useRef<string | null>(null);
   const v = { ...empty, ...initial };
@@ -68,49 +76,47 @@ export function ProductForm({
     }
   }, [state]);
 
-  useEffect(() => () => {
-    previews.forEach((url) => URL.revokeObjectURL(url));
-  }, [previews]);
+  useEffect(() => () => { picked.forEach((p) => URL.revokeObjectURL(p.preview)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    previews.forEach((url) => URL.revokeObjectURL(url));
-    if (files.length === 0) {
-      setPreviews([]);
-      return;
+    const incoming = Array.from(event.target.files ?? []);
+    if (incoming.length === 0) return;
+    const available = MAX_IMAGES - picked.length;
+    const accepted: PickedFile[] = [];
+    for (const file of incoming) {
+      if (accepted.length >= Math.max(0, available)) break;
+      if (file.size > MAX_IMAGE_BYTES) {
+        setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+        continue;
+      }
+      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file, preview: URL.createObjectURL(file) });
     }
-    if (files.length > MAX_IMAGES) {
-      event.target.value = "";
-      setPreviews([]);
+    if (incoming.length > available) {
       setDialog({ title: "Demasiadas imágenes", message: `Puedes seleccionar máximo ${MAX_IMAGES} imágenes.` });
-      return;
     }
-    const tooBig = files.find((file) => file.size > MAX_IMAGE_BYTES);
-    if (tooBig) {
-      event.target.value = "";
-      setPreviews([]);
-      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(tooBig) });
-      return;
-    }
-    setPreviews(files.map((file) => URL.createObjectURL(file)));
+    const next = [...picked, ...accepted];
+    setPicked(next);
+    syncInputFiles(fileInputRef.current, next.map((p) => p.file));
+  }
+
+  function removePicked(id: string) {
+    const next = picked.filter((p) => p.id !== id);
+    const removed = picked.find((p) => p.id === id);
+    if (removed) URL.revokeObjectURL(removed.preview);
+    setPicked(next);
+    syncInputFiles(fileInputRef.current, next.map((p) => p.file));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const files = Array.from(fileInputRef.current?.files ?? []);
     if (files.length > MAX_IMAGES) {
       event.preventDefault();
-      fileInputRef.current!.value = "";
-      previews.forEach((url) => URL.revokeObjectURL(url));
-      setPreviews([]);
       setDialog({ title: "Demasiadas imágenes", message: `Puedes seleccionar máximo ${MAX_IMAGES} imágenes.` });
       return;
     }
     const tooBig = files.find((file) => file.size > MAX_IMAGE_BYTES);
     if (tooBig) {
       event.preventDefault();
-      fileInputRef.current!.value = "";
-      previews.forEach((url) => URL.revokeObjectURL(url));
-      setPreviews([]);
       setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(tooBig) });
     }
   }
@@ -173,16 +179,7 @@ export function ProductForm({
         {!showImageManager && (
           <div className="field">
             <label htmlFor="images">Imágenes del producto {v.imageUrl ? "(puedes seleccionar nuevas al crear)" : ""}</label>
-            {previews.length > 0 ? (
-              <div className="product-form-previews">
-                {previews.map((src, index) => (
-                  <div className="product-form-preview" key={src}>
-                    <img src={src} alt={`Vista previa ${index + 1}`} className="product-form-preview__img" />
-                    {index === 0 && <span className="product-form-preview__badge">Principal</span>}
-                  </div>
-                ))}
-              </div>
-            ) : v.imageUrl ? (
+            {v.imageUrl && picked.length === 0 ? (
               <div className="product-form-preview">
                 <img
                   src={v.imageUrl || DEFAULT_IMAGE_FALLBACK}
@@ -205,7 +202,23 @@ export function ProductForm({
               accept="image/png,image/jpeg,image/webp,image/avif"
               onChange={handleImageChange}
             />
-            <span className="field-hint">Hasta {MAX_IMAGES} imágenes. JPG, PNG, WEBP o AVIF. Máximo 5 MB por imagen. La primera será la principal.</span>
+            <span className="field-hint">Hasta {MAX_IMAGES} imágenes. JPG, PNG, WEBP o AVIF. Máximo 5 MB por imagen. Puedes seleccionar varias y quitar alguna antes de guardar.</span>
+            {picked.length > 0 && (
+              <div className="admin-upload-list" aria-label="Imágenes seleccionadas">
+                {picked.map((item, index) => (
+                  <div key={item.id} className="admin-upload-list__item">
+                    <img src={item.preview} alt="" className="admin-upload-list__thumb" />
+                    <div className="admin-upload-list__meta">
+                      <span className="admin-upload-list__name">{item.file.name}</span>
+                      <span className="admin-upload-list__size">{(item.file.size / (1024 * 1024)).toFixed(2)} MB{index === 0 ? " · Principal" : ""}</span>
+                    </div>
+                    <button type="button" className="admin-icon-btn admin-icon-btn--danger" aria-label={`Quitar ${item.file.name}`} onClick={() => removePicked(item.id)}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             {err.image && <span className="field-error">{err.image}</span>}
           </div>
         )}

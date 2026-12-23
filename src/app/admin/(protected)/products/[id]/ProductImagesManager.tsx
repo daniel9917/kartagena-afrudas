@@ -13,6 +13,14 @@ export type ProductImageItem = { id: string; url: string; alt: string; sortOrder
 
 const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+type PickedFile = { id: string; file: File; preview: string };
+
+function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
+  if (!input) return;
+  const dt = new DataTransfer();
+  files.forEach((file) => dt.items.add(file));
+  input.files = dt.files;
+}
 
 export function ProductImagesManager({
   productId,
@@ -30,11 +38,20 @@ export function ProductImagesManager({
   const [isPending, startTransition] = useTransition();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [addState, addAction, addPending] = useActionState(addProductImagesAction.bind(null, productId), null);
+  const [picked, setPicked] = useState<PickedFile[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const dirty = JSON.stringify(images.map((i) => i.id)) !== JSON.stringify(savedImages.map((i) => i.id));
 
   useEffect(() => { setImages(initialImages); setSavedImages(initialImages); }, [initialImages]);
-  useEffect(() => { if (addState) setMessage(addState); if (addState?.ok && inputRef.current) inputRef.current.value = ""; }, [addState]);
+  useEffect(() => {
+    if (addState) setMessage(addState);
+    if (addState?.ok) {
+      picked.forEach((p) => URL.revokeObjectURL(p.preview));
+      setPicked([]);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }, [addState]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { picked.forEach((p) => URL.revokeObjectURL(p.preview)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function move(id: string, direction: -1 | 1) {
     setImages((current) => {
@@ -83,6 +100,28 @@ export function ProductImagesManager({
     });
   }
 
+  function onPickFiles(files: FileList | null) {
+    const incoming = Array.from(files ?? []);
+    if (incoming.length === 0) return;
+    const available = MAX_IMAGES - images.length - picked.length;
+    if (available <= 0) { setMessage({ ok: false, message: `Máximo ${MAX_IMAGES} imágenes por producto.` }); if (inputRef.current) inputRef.current.value = ""; return; }
+    const accepted: PickedFile[] = [];
+    for (const file of incoming) {
+      if (accepted.length >= available) break;
+      if (file.size > MAX_IMAGE_BYTES) { setMessage({ ok: false, message: `La imagen "${file.name}" supera 5 MB.` }); continue; }
+      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file, preview: URL.createObjectURL(file) });
+    }
+    const next = [...picked, ...accepted];
+    setPicked(next);
+    syncInputFiles(inputRef.current, next.map((p) => p.file));
+  }
+  function removePicked(id: string) {
+    const next = picked.filter((p) => p.id !== id);
+    const removed = picked.find((p) => p.id === id);
+    if (removed) URL.revokeObjectURL(removed.preview);
+    setPicked(next);
+    syncInputFiles(inputRef.current, next.map((p) => p.file));
+  }
   function validateBeforeUpload(formData: FormData): boolean {
     const files = formData.getAll("images").filter((v): v is File => v instanceof File && v.size > 0);
     if (files.length === 0) { setMessage({ ok: false, message: "Selecciona al menos una imagen." }); return false; }
@@ -92,7 +131,7 @@ export function ProductImagesManager({
     return true;
   }
 
-  const remaining = MAX_IMAGES - images.length;
+  const remaining = MAX_IMAGES - images.length - picked.length;
 
   return (
     <section className="admin-card admin-images" aria-labelledby="product-images-title">
@@ -144,10 +183,27 @@ export function ProductImagesManager({
       <div className="admin-images__footer">
         <form action={addAction} className="admin-images__upload" onSubmit={(e) => { const fd = new FormData(e.currentTarget); if (!validateBeforeUpload(fd)) e.preventDefault(); }}>
           <label className="field" style={{ margin: 0 }}>
-            <span className="admin-images__upload-label">Agregar imágenes ({remaining} disponible{remaining === 1 ? "" : "s"})</span>
-            <input ref={inputRef} name="images" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif" disabled={remaining <= 0 || addPending} />
+            <span className="admin-images__upload-label">Agregar imágenes ({Math.max(0, remaining)} disponible{remaining === 1 ? "" : "s"})</span>
+            <input ref={inputRef} name="images" type="file" multiple accept="image/png,image/jpeg,image/webp,image/avif" disabled={images.length + picked.length >= MAX_IMAGES || addPending} onChange={(e) => onPickFiles(e.target.files)} />
+            <span className="field-hint">Puedes seleccionar varias imágenes a la vez.</span>
           </label>
-          <button type="submit" className="btn btn--secondary btn--sm" disabled={remaining <= 0 || addPending}>{addPending ? "Subiendo…" : "Subir imágenes"}</button>
+          {picked.length > 0 && (
+            <div className="admin-upload-list" aria-label="Imágenes seleccionadas">
+              {picked.map((item, index) => (
+                <div key={item.id} className="admin-upload-list__item">
+                  <img src={item.preview} alt="" className="admin-upload-list__thumb" />
+                  <div className="admin-upload-list__meta">
+                    <span className="admin-upload-list__name">{item.file.name}</span>
+                    <span className="admin-upload-list__size">{(item.file.size / (1024 * 1024)).toFixed(2)} MB{index === 0 && images.length === 0 ? " · Principal" : ""}</span>
+                  </div>
+                  <button type="button" className="admin-icon-btn admin-icon-btn--danger" aria-label={`Quitar ${item.file.name}`} onClick={() => removePicked(item.id)}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="submit" className="btn btn--secondary btn--sm" disabled={picked.length === 0 || addPending}>{addPending ? "Subiendo…" : `Subir ${picked.length || ""} imagen${picked.length === 1 ? "" : "es"}`.trim()}</button>
         </form>
         <button type="button" className="btn btn--primary btn--sm" disabled={!dirty || isPending} onClick={saveOrder}>{isPending ? "Guardando…" : "Guardar orden"}</button>
       </div>

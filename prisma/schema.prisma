@@ -213,9 +213,39 @@ model Service {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  image SiteImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  image  SiteImage?     @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  images ServiceImage[]
+  videos ServiceVideo[]
 
   @@index([sortOrder, createdAt])
+}
+
+model ServiceImage {
+  id        String   @id @default(cuid())
+  serviceId String
+  url       String
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, sortOrder])
+}
+
+model ServiceVideo {
+  id        String   @id @default(cuid())
+  serviceId String
+  kind      String
+  url       String
+  youtubeId String?
+  title     String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, sortOrder])
 }
 
 model TeamMember {

@@ -69,6 +69,7 @@ export const mockProducts: Product[] = [
     priceCop: 185000,
     image: null,
     imageAlt: "Mochila tejida Sabana",
+    images: [],
     status: "active",
   },
   {
@@ -83,6 +84,7 @@ export const mockProducts: Product[] = [
     priceCop: 142000,
     image: null,
     imageAlt: "Bolso crochet Ancora",
+    images: [],
     status: "active",
   },
   {
@@ -97,6 +99,7 @@ export const mockProducts: Product[] = [
     priceCop: 320000,
     image: null,
     imageAlt: "Chaqueta tejida Raíz",
+    images: [],
     status: "active",
   },
   {
@@ -111,6 +114,7 @@ export const mockProducts: Product[] = [
     priceCop: 118000,
     image: null,
     imageAlt: "Top de punto Caribe",
+    images: [],
     status: "active",
   },
   {
@@ -125,6 +129,7 @@ export const mockProducts: Product[] = [
     priceCop: 76000,
     image: null,
     imageAlt: "Cinturón macramé Onda",
+    images: [],
     status: "active",
   },
   {
@@ -139,6 +144,7 @@ export const mockProducts: Product[] = [
     priceCop: 48000,
     image: null,
     imageAlt: "Arete tejido Solar",
+    images: [],
     status: "active",
   },
   {
@@ -153,6 +159,7 @@ export const mockProducts: Product[] = [
     priceCop: 92000,
     image: null,
     imageAlt: "Turbante trenzado Mar",
+    images: [],
     status: "active",
   },
   {
@@ -167,6 +174,7 @@ export const mockProducts: Product[] = [
     priceCop: 88000,
     image: null,
     imageAlt: "Turbante tejido Duna",
+    images: [],
     status: "active",
   },
   {
@@ -181,6 +189,7 @@ export const mockProducts: Product[] = [
     priceCop: 265000,
     image: null,
     imageAlt: "Mantel macramé Raíces",
+    images: [],
     status: "active",
   },
   {
@@ -195,6 +204,7 @@ export const mockProducts: Product[] = [
     priceCop: 310000,
     image: null,
     imageAlt: "Panel textil Memoria",
+    images: [],
     status: "active",
   },
   {
@@ -209,6 +219,7 @@ export const mockProducts: Product[] = [
     priceCop: 98000,
     image: null,
     imageAlt: "Bolsa crochet Flor",
+    images: [],
     status: "active",
   },
   {
@@ -223,6 +234,7 @@ export const mockProducts: Product[] = [
     priceCop: 84000,
     image: null,
     imageAlt: "Suspensor macramé Luna",
+    images: [],
     status: "active",
   },
 ];

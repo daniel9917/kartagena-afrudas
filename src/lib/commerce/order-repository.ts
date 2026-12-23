@@ -43,6 +43,7 @@ async function loadProductsForCart(ids: string[]): Promise<Map<string, Product>>
             priceCop: row.priceCop,
             image: row.imageUrl,
             imageAlt: row.imageAlt,
+            images: row.imageUrl ? [{ id: `legacy_${row.id}`, url: row.imageUrl, alt: row.imageAlt, sortOrder: 0 }] : [],
             status: row.status as Product["status"],
           });
         }
@@ -192,6 +193,7 @@ export const orderRepository: OrderRepository = {
           priceCop: row.priceCop,
           image: row.imageUrl,
           imageAlt: row.imageAlt,
+          images: row.imageUrl ? [{ id: `legacy_${row.id}`, url: row.imageUrl, alt: row.imageAlt, sortOrder: 0 }] : [],
           status: row.status as Product["status"],
         }]),
       );

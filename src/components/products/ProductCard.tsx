@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
+import { ProductGalleryDialog } from "@/components/products/ProductGalleryDialog";
 import { QuantityStepper } from "@/components/QuantityStepper";
 import { useCart } from "@/components/cart/CartProvider";
 import type { ProductWithStock } from "@/lib/commerce/types";
@@ -17,6 +18,8 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
   const { addItem } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const [open, setOpen] = useState(false);
+  const imageCount = product.images.length > 0 ? product.images.length : 1;
 
   useEffect(() => {
     if (!justAdded) return;
@@ -26,22 +29,32 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
 
   return (
     <article className="product-card">
-      <div
-        className="product-card__media"
-        style={{ "--pattern": `url("${pattern}")` } as CSSProperties}
+      <button
+        type="button"
+        className="product-card__media-button"
+        aria-label={`Ver fotos de ${product.name}`}
+        onClick={() => setOpen(true)}
       >
-        <Image
-          src={product.image || "/assets/img/image-fallback.svg"}
-          alt={product.imageAlt || product.name}
-          fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          unoptimized
-        />
-      </div>
+        <div
+          className="product-card__media"
+          style={{ "--pattern": `url("${pattern}")` } as CSSProperties}
+        >
+          <Image
+            src={product.image || "/assets/img/image-fallback.svg"}
+            alt={product.imageAlt || product.name}
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            unoptimized
+          />
+          {imageCount > 1 && <span className="product-card__photo-count">{imageCount} fotos</span>}
+        </div>
+      </button>
 
       <div className="product-card__body">
         <p className="craft-note">{categoryName}</p>
-        <h3>{product.name}</h3>
+        <button type="button" className="product-card__title-btn" onClick={() => setOpen(true)}>
+          <h3>{product.name}</h3>
+        </button>
         <p className="product-card__description">{product.description}</p>
         <p className="product-card__materials">
           <strong>Materiales:</strong> {product.materials.join(", ")}
@@ -81,6 +94,12 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
           </button>
         )}
       </div>
+      <ProductGalleryDialog
+        open={open}
+        product={product}
+        categoryName={categoryName}
+        onClose={() => setOpen(false)}
+      />
     </article>
   );
 }

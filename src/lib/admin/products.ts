@@ -12,7 +12,11 @@ import {
   validateProductInput,
 } from "@/lib/admin/validation";
 import { productCategories } from "@/lib/commerce/mock-data";
-import { saveProductImage, deleteStoredObjectByUrl } from "@/lib/storage/product-images";
+import {
+  MAX_PRODUCT_IMAGES,
+  deleteStoredObjectByUrl,
+  saveProductImages,
+} from "@/lib/storage/product-images";
 
 export type ProductActionState = {
   ok: boolean;
@@ -38,8 +42,8 @@ function parseProductForm(formData: FormData) {
   const stock = Number(asString(formData, "stock"));
   const status = asString(formData, "status") || "active";
   const imageAlt = asString(formData, "imageAlt") || name;
-  const imageFile = formData.get("image");
-  return { name, slug, categoryId, description, materials, priceCop, stock, status, imageAlt, imageFile };
+  const imageFiles = formData.getAll("images").filter((value): value is File => value instanceof File && value.size > 0);
+  return { name, slug, categoryId, description, materials, priceCop, stock, status, imageAlt, imageFiles };
 }
 
 function revalidateCatalog() {
@@ -57,15 +61,16 @@ export async function createProductAction(
   if (Object.keys(errors).length > 0) {
     return { ok: false, message: "Revisa los campos del producto.", fieldErrors: errors };
   }
+  if (parsed.imageFiles.length > MAX_PRODUCT_IMAGES) {
+    return { ok: false, message: `Puedes subir máximo ${MAX_PRODUCT_IMAGES} imágenes.`, fieldErrors: { image: `Máximo ${MAX_PRODUCT_IMAGES} imágenes.` } };
+  }
   const category = getCategory(parsed.categoryId);
   if (!category) return { ok: false, message: "Categoría inválida." };
 
   const productId = asString(formData, "id") || `ka-cre-${Date.now().toString(36)}`;
-  let imageUrl: string | null = null;
+  let imageUrls: string[] = [];
   try {
-    if (parsed.imageFile instanceof File && parsed.imageFile.size > 0) {
-      imageUrl = await saveProductImage(parsed.imageFile, productId);
-    }
+    imageUrls = await saveProductImages(parsed.imageFiles, productId);
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo guardar la imagen.";
     return { ok: false, message, fieldErrors: { image: message } };
@@ -83,9 +88,12 @@ export async function createProductAction(
           description: parsed.description,
           materials: parsed.materials,
           priceCop: parsed.priceCop,
-          imageUrl,
+          imageUrl: imageUrls[0] ?? null,
           imageAlt: parsed.imageAlt,
           status: parsed.status as "active" | "draft" | "archived",
+          images: imageUrls.length > 0 ? {
+            create: imageUrls.map((url, index) => ({ url, alt: parsed.imageAlt, sortOrder: index })),
+          } : undefined,
         },
       });
       await tx.inventoryItem.create({
@@ -93,6 +101,7 @@ export async function createProductAction(
       });
     });
   } catch (error) {
+    await Promise.all(imageUrls.map((url) => deleteStoredObjectByUrl(url).catch(() => {})));
     if (isRedirectError(error)) throw error;
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { ok: false, message: "El slug o id ya existe. Usa otro valor." };
@@ -112,7 +121,7 @@ export async function deleteProductAction(
 
   const product = await prisma.product.findUnique({
     where: { id: productId },
-    select: { imageUrl: true },
+    select: { imageUrl: true, images: { select: { url: true } } },
   });
   if (!product) return { ok: false, message: "El producto ya no existe." };
 
@@ -128,7 +137,9 @@ export async function deleteProductAction(
     return { ok: false, message: "No se pudo eliminar el producto." };
   }
 
-  await deleteStoredObjectByUrl(product.imageUrl).catch(() => {});
+  const urls = new Set<string>(product.images.map((image) => image.url));
+  if (product.imageUrl) urls.add(product.imageUrl);
+  await Promise.all([...urls].map((url) => deleteStoredObjectByUrl(url).catch(() => {})));
 
   revalidateCatalog();
   return { ok: true, message: "Producto eliminado." };
@@ -148,19 +159,6 @@ export async function updateProductAction(
   const category = getCategory(parsed.categoryId);
   if (!category) return { ok: false, message: "Categoría inválida." };
 
-  let imageUrl: string | undefined;
-  let previousImageUrl: string | null = null;
-  try {
-    if (parsed.imageFile instanceof File && parsed.imageFile.size > 0) {
-      const existing = await prisma.product.findUnique({ where: { id: productId }, select: { imageUrl: true } });
-      previousImageUrl = existing?.imageUrl ?? null;
-      imageUrl = (await saveProductImage(parsed.imageFile, productId)) ?? undefined;
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo guardar la imagen.";
-    return { ok: false, message, fieldErrors: { image: message } };
-  }
-
   try {
     await prisma.$transaction(async (tx) => {
       await tx.product.update({
@@ -175,13 +173,25 @@ export async function updateProductAction(
           priceCop: parsed.priceCop,
           imageAlt: parsed.imageAlt,
           status: parsed.status as "active" | "draft" | "archived",
-          ...(imageUrl ? { imageUrl } : {}),
         },
       });
       await tx.inventoryItem.upsert({
         where: { productId },
         update: { quantityAvailable: parsed.stock, version: { increment: 1 } },
         create: { productId, quantityAvailable: parsed.stock },
+      });
+
+      const firstImage = await tx.productImage.findFirst({
+        where: { productId },
+        orderBy: { sortOrder: "asc" },
+        select: { url: true, alt: true },
+      });
+      await tx.product.update({
+        where: { id: productId },
+        data: {
+          imageUrl: firstImage?.url ?? null,
+          imageAlt: firstImage?.alt || parsed.imageAlt,
+        },
       });
     });
   } catch (error) {
@@ -190,10 +200,6 @@ export async function updateProductAction(
       return { ok: false, message: "El slug ya existe. Usa otro valor." };
     }
     return { ok: false, message: "No se pudo actualizar el producto." };
-  }
-
-  if (imageUrl && previousImageUrl && imageUrl !== previousImageUrl) {
-    await deleteStoredObjectByUrl(previousImageUrl);
   }
 
   revalidateCatalog();

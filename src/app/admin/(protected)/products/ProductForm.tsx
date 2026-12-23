@@ -27,6 +27,7 @@ const empty: ProductInitial = {
 const DEFAULT_IMAGE_FALLBACK = "/assets/img/image-fallback.svg";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_MB = 5;
+const MAX_IMAGES = 5;
 
 function imageSizeMessage(file: File) {
   const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
@@ -42,14 +43,16 @@ export function ProductForm({
   action,
   initial,
   submitLabel,
+  showImageManager = false,
 }: {
   action: (prev: ProductActionState | null, formData: FormData) => Promise<ProductActionState>;
   initial?: Partial<ProductInitial>;
   submitLabel: string;
+  showImageManager?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastHandledMessageRef = useRef<string | null>(null);
   const v = { ...empty, ...initial };
@@ -66,34 +69,49 @@ export function ProductForm({
   }, [state]);
 
   useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
+    previews.forEach((url) => URL.revokeObjectURL(url));
+  }, [previews]);
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
-    }
-    if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      event.target.value = "";
-      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+    const files = Array.from(event.target.files ?? []);
+    previews.forEach((url) => URL.revokeObjectURL(url));
+    if (files.length === 0) {
+      setPreviews([]);
       return;
     }
-    setPreviewUrl(URL.createObjectURL(file));
+    if (files.length > MAX_IMAGES) {
+      event.target.value = "";
+      setPreviews([]);
+      setDialog({ title: "Demasiadas imágenes", message: `Puedes seleccionar máximo ${MAX_IMAGES} imágenes.` });
+      return;
+    }
+    const tooBig = files.find((file) => file.size > MAX_IMAGE_BYTES);
+    if (tooBig) {
+      event.target.value = "";
+      setPreviews([]);
+      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(tooBig) });
+      return;
+    }
+    setPreviews(files.map((file) => URL.createObjectURL(file)));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const file = fileInputRef.current?.files?.[0];
-    if (file && file.size > MAX_IMAGE_BYTES) {
+    const files = Array.from(fileInputRef.current?.files ?? []);
+    if (files.length > MAX_IMAGES) {
       event.preventDefault();
       fileInputRef.current!.value = "";
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(null);
-      }
-      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      setPreviews([]);
+      setDialog({ title: "Demasiadas imágenes", message: `Puedes seleccionar máximo ${MAX_IMAGES} imágenes.` });
+      return;
+    }
+    const tooBig = files.find((file) => file.size > MAX_IMAGE_BYTES);
+    if (tooBig) {
+      event.preventDefault();
+      fileInputRef.current!.value = "";
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      setPreviews([]);
+      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(tooBig) });
     }
   }
 
@@ -152,34 +170,49 @@ export function ProductForm({
             {err.stock && <span className="field-error">{err.stock}</span>}
           </div>
         </div>
-        <div className="field">
-          <label htmlFor="image">Imagen del producto {v.imageUrl ? "(deja vacío para conservar la actual)" : ""}</label>
-          <div className="product-form-preview">
-            <img
-              src={previewUrl || v.imageUrl || DEFAULT_IMAGE_FALLBACK}
-              alt={v.imageAlt || v.name || "Imagen del producto"}
-              className="product-form-preview__img"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.src.endsWith(DEFAULT_IMAGE_FALLBACK)) return;
-                img.src = DEFAULT_IMAGE_FALLBACK;
-              }}
+        {!showImageManager && (
+          <div className="field">
+            <label htmlFor="images">Imágenes del producto {v.imageUrl ? "(puedes seleccionar nuevas al crear)" : ""}</label>
+            {previews.length > 0 ? (
+              <div className="product-form-previews">
+                {previews.map((src, index) => (
+                  <div className="product-form-preview" key={src}>
+                    <img src={src} alt={`Vista previa ${index + 1}`} className="product-form-preview__img" />
+                    {index === 0 && <span className="product-form-preview__badge">Principal</span>}
+                  </div>
+                ))}
+              </div>
+            ) : v.imageUrl ? (
+              <div className="product-form-preview">
+                <img
+                  src={v.imageUrl || DEFAULT_IMAGE_FALLBACK}
+                  alt={v.imageAlt || v.name || "Imagen del producto"}
+                  className="product-form-preview__img"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.src.endsWith(DEFAULT_IMAGE_FALLBACK)) return;
+                    img.src = DEFAULT_IMAGE_FALLBACK;
+                  }}
+                />
+              </div>
+            ) : null}
+            <input
+              ref={fileInputRef}
+              id="images"
+              name="images"
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/avif"
+              onChange={handleImageChange}
             />
+            <span className="field-hint">Hasta {MAX_IMAGES} imágenes. JPG, PNG, WEBP o AVIF. Máximo 5 MB por imagen. La primera será la principal.</span>
+            {err.image && <span className="field-error">{err.image}</span>}
           </div>
-          <input
-            ref={fileInputRef}
-            id="image"
-            name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/avif"
-            onChange={handleImageChange}
-          />
-          <span className="field-hint">Formato JPG, PNG, WEBP o AVIF. Tamaño máximo: 5 MB.</span>
-          {err.image && <span className="field-error">{err.image}</span>}
-        </div>
+        )}
         <div className="field">
           <label htmlFor="imageAlt">Texto alternativo de imagen</label>
           <input id="imageAlt" name="imageAlt" defaultValue={v.imageAlt} />
+          <span className="field-hint">Se usa como texto base para las imágenes del producto.</span>
         </div>
         <button type="submit" className="btn btn--primary" disabled={isPending}>
           {isPending ? "Guardando…" : submitLabel}

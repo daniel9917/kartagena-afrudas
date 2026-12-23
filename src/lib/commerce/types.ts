@@ -17,6 +17,13 @@ export type ProductCategory = {
   pattern: string;
 };
 
+export type ProductImage = {
+  id: string;
+  url: string;
+  alt: string;
+  sortOrder: number;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -28,6 +35,7 @@ export type Product = {
   priceCop: number;
   image: string | null;
   imageAlt: string;
+  images: ProductImage[];
   status: "active" | "draft" | "archived";
 };
 

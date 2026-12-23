@@ -106,7 +106,7 @@ export function CartDrawer() {
               <>
                 <ul className="cart-items">
                   {items.map((item) => (
-                    <li className="cart-item" key={`${item.productId}-${item.color ?? ""}`}>
+                    <li className="cart-item" key={item.productId}>
                       <div className="cart-item__media">
                         {item.image ? (
                           <Image
@@ -122,7 +122,6 @@ export function CartDrawer() {
                       <div className="cart-item__body">
                         <p className="cart-item__name">{item.name}</p>
                         <p className="cart-item__meta">
-                          {item.color ? `${item.color} · ` : ""}
                           {formatCop(item.priceCop)}
                         </p>
                         <div className="cart-item__controls">
@@ -137,7 +136,7 @@ export function CartDrawer() {
                           <button
                             type="button"
                             className="cart-item__remove"
-                            onClick={() => removeItem(item.productId, item.color)}
+                            onClick={() => removeItem(item.productId)}
                           >
                             Quitar
                           </button>

@@ -14,7 +14,6 @@ import type {
 } from "@/lib/commerce/repository";
 import type {
   CartLineInput,
-  ColorOption,
   CreatePendingOrderInput,
   Order,
   OrderStatus,
@@ -41,10 +40,10 @@ async function loadProductsForCart(ids: string[]): Promise<Map<string, Product>>
             name: row.name,
             description: row.description,
             materials: row.materials,
-            availableColors: Array.isArray(row.availableColors) ? (row.availableColors as ColorOption[]) : [],
             priceCop: row.priceCop,
             image: row.imageUrl,
             imageAlt: row.imageAlt,
+            images: row.imageUrl ? [{ id: `legacy_${row.id}`, url: row.imageUrl, alt: row.imageAlt, sortOrder: 0 }] : [],
             status: row.status as Product["status"],
           });
         }
@@ -67,7 +66,6 @@ function toOrder(record: OrderWithItems): Order {
     items: record.items.map((item) => ({
       productId: item.productId,
       quantity: item.quantity,
-      color: item.color ?? undefined,
       name: item.name,
       unitPriceCop: item.unitPriceCop,
       lineTotalCop: item.lineTotalCop,
@@ -192,10 +190,10 @@ export const orderRepository: OrderRepository = {
           name: row.name,
           description: row.description,
           materials: row.materials,
-          availableColors: Array.isArray(row.availableColors) ? (row.availableColors as ColorOption[]) : [],
           priceCop: row.priceCop,
           image: row.imageUrl,
           imageAlt: row.imageAlt,
+          images: row.imageUrl ? [{ id: `legacy_${row.id}`, url: row.imageUrl, alt: row.imageAlt, sortOrder: 0 }] : [],
           status: row.status as Product["status"],
         }]),
       );
@@ -242,7 +240,6 @@ export const orderRepository: OrderRepository = {
             create: result.quote.lines.map((line) => ({
               productId: line.productId,
               name: line.name,
-              color: line.color ?? null,
               quantity: line.quantity,
               unitPriceCop: line.unitPriceCop,
               lineTotalCop: line.lineTotalCop,

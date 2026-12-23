@@ -32,7 +32,6 @@ async function main() {
         name: product.name,
         description: product.description,
         materials: product.materials,
-        availableColors: product.availableColors,
         priceCop: product.priceCop,
         imageUrl: product.image,
         imageAlt: product.imageAlt,

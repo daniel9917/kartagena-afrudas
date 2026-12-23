@@ -3,10 +3,7 @@ import { formatCop } from "@/lib/format";
 
 export function formatSellerOrderMessage(order: Order) {
   const items = order.items
-    .map((item) => {
-      const color = item.color ? ` (${item.color})` : "";
-      return `- ${item.quantity} × ${item.name}${color} — ${formatCop(item.lineTotalCop)}`;
-    })
+    .map((item) => `- ${item.quantity} × ${item.name} — ${formatCop(item.lineTotalCop)}`)
     .join("\n");
 
   const method =

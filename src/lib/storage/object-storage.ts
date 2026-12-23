@@ -37,6 +37,10 @@ function safeExtFromName(name: string, mimeType: string) {
   if (mimeType === "image/webp") return ".webp";
   if (mimeType === "image/avif") return ".avif";
   if (mimeType === "image/jpeg" || mimeType === "image/jpg") return ".jpg";
+  if (mimeType === "video/mp4") return ".mp4";
+  if (mimeType === "video/webm") return ".webm";
+  if (mimeType === "video/quicktime") return ".mov";
+  if (mimeType === "video/ogg") return ".ogv";
   if (mimeType === "text/plain") return ".txt";
   return "";
 }
@@ -122,6 +126,10 @@ export function guessContentTypeFromKey(key: string): string {
   if (ext === ".webp") return "image/webp";
   if (ext === ".avif") return "image/avif";
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
+  if (ext === ".mp4") return "video/mp4";
+  if (ext === ".webm") return "video/webm";
+  if (ext === ".mov") return "video/quicktime";
+  if (ext === ".ogv" || ext === ".ogg") return "video/ogg";
   if (ext === ".txt") return "text/plain; charset=utf-8";
   return "application/octet-stream";
 }

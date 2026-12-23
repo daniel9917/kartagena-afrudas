@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { productCategories } from "@/lib/commerce/mock-data";
-import { formatColors } from "@/lib/admin/validation";
 import type { ProductActionState } from "@/lib/admin/products";
 import { AdminDialog } from "@/components/admin/AdminDialog";
 
@@ -13,7 +12,6 @@ type ProductInitial = {
   categoryId: string;
   description: string;
   materials: string[];
-  availableColors: { name: string; hex: string }[];
   priceCop: number;
   stock: number;
   status: string;
@@ -23,11 +21,21 @@ type ProductInitial = {
 
 const empty: ProductInitial = {
   name: "", slug: "", categoryId: "bolsos-mochilas", description: "", materials: [],
-  availableColors: [], priceCop: 0, stock: 0, status: "active", imageUrl: null, imageAlt: "",
+  priceCop: 0, stock: 0, status: "active", imageUrl: null, imageAlt: "",
 };
 
+const DEFAULT_IMAGE_FALLBACK = "/assets/img/image-fallback.svg";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_MB = 5;
+const MAX_IMAGES = 5;
+type PickedFile = { id: string; file: File; preview: string };
+
+function syncInputFiles(input: HTMLInputElement | null, files: File[]) {
+  if (!input) return;
+  const dt = new DataTransfer();
+  files.forEach((file) => dt.items.add(file));
+  input.files = dt.files;
+}
 
 function imageSizeMessage(file: File) {
   const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
@@ -43,13 +51,16 @@ export function ProductForm({
   action,
   initial,
   submitLabel,
+  showImageManager = false,
 }: {
   action: (prev: ProductActionState | null, formData: FormData) => Promise<ProductActionState>;
   initial?: Partial<ProductInitial>;
   submitLabel: string;
+  showImageManager?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
+  const [picked, setPicked] = useState<PickedFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastHandledMessageRef = useRef<string | null>(null);
   const v = { ...empty, ...initial };
@@ -65,27 +76,54 @@ export function ProductForm({
     }
   }, [state]);
 
+  useEffect(() => () => { picked.forEach((p) => URL.revokeObjectURL(p.preview)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      event.target.value = "";
-      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+    const incoming = Array.from(event.target.files ?? []);
+    if (incoming.length === 0) return;
+    const available = MAX_IMAGES - picked.length;
+    const accepted: PickedFile[] = [];
+    for (const file of incoming) {
+      if (accepted.length >= Math.max(0, available)) break;
+      if (file.size > MAX_IMAGE_BYTES) {
+        setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+        continue;
+      }
+      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file, preview: URL.createObjectURL(file) });
     }
+    if (incoming.length > available) {
+      setDialog({ title: "Demasiadas imágenes", message: `Puedes seleccionar máximo ${MAX_IMAGES} imágenes.` });
+    }
+    const next = [...picked, ...accepted];
+    setPicked(next);
+    syncInputFiles(fileInputRef.current, next.map((p) => p.file));
+  }
+
+  function removePicked(id: string) {
+    const next = picked.filter((p) => p.id !== id);
+    const removed = picked.find((p) => p.id === id);
+    if (removed) URL.revokeObjectURL(removed.preview);
+    setPicked(next);
+    syncInputFiles(fileInputRef.current, next.map((p) => p.file));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const file = fileInputRef.current?.files?.[0];
-    if (file && file.size > MAX_IMAGE_BYTES) {
+    const files = Array.from(fileInputRef.current?.files ?? []);
+    if (files.length > MAX_IMAGES) {
       event.preventDefault();
-      fileInputRef.current!.value = "";
-      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+      setDialog({ title: "Demasiadas imágenes", message: `Puedes seleccionar máximo ${MAX_IMAGES} imágenes.` });
+      return;
+    }
+    const tooBig = files.find((file) => file.size > MAX_IMAGE_BYTES);
+    if (tooBig) {
+      event.preventDefault();
+      setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(tooBig) });
     }
   }
 
   return (
     <>
-      <form action={formAction} onSubmit={handleSubmit} className="form-grid" style={{ marginTop: "1rem", maxWidth: 820 }}>
+      <form action={formAction} onSubmit={handleSubmit} className="form-grid" style={{ marginTop: "1rem" }}>
         {state && !state.ok && <p className="checkout-error" role="alert">{state.message}</p>}
         <div className="form-grid form-grid--two">
           <div className="field">
@@ -126,10 +164,6 @@ export function ProductForm({
           <input id="materials" name="materials" defaultValue={v.materials.join(", ")} required />
           {err.materials && <span className="field-error">{err.materials}</span>}
         </div>
-        <div className="field">
-          <label htmlFor="availableColors">Colores (formato Nombre:#hex, separados por coma)</label>
-          <input id="availableColors" name="availableColors" defaultValue={formatColors(v.availableColors)} placeholder="Terracota:#b55a2a, Crema:#f3e3d0" />
-        </div>
         <div className="form-grid form-grid--two">
           <div className="field">
             <label htmlFor="priceCop">Precio (COP)</label>
@@ -142,23 +176,56 @@ export function ProductForm({
             {err.stock && <span className="field-error">{err.stock}</span>}
           </div>
         </div>
-        <div className="field">
-          <label htmlFor="image">Imagen del producto {v.imageUrl ? "(deja vacío para conservar la actual)" : ""}</label>
-          <input
-            ref={fileInputRef}
-            id="image"
-            name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/avif"
-            onChange={handleImageChange}
-          />
-          <span className="field-hint">Formato JPG, PNG, WEBP o AVIF. Tamaño máximo: 5 MB.</span>
-          {v.imageUrl && <p className="field-hint">Imagen actual: {v.imageUrl}</p>}
-          {err.image && <span className="field-error">{err.image}</span>}
-        </div>
+        {!showImageManager && (
+          <div className="field">
+            <label htmlFor="images">Imágenes del producto {v.imageUrl ? "(puedes seleccionar nuevas al crear)" : ""}</label>
+            {v.imageUrl && picked.length === 0 ? (
+              <div className="product-form-preview">
+                <img
+                  src={v.imageUrl || DEFAULT_IMAGE_FALLBACK}
+                  alt={v.imageAlt || v.name || "Imagen del producto"}
+                  className="product-form-preview__img"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.src.endsWith(DEFAULT_IMAGE_FALLBACK)) return;
+                    img.src = DEFAULT_IMAGE_FALLBACK;
+                  }}
+                />
+              </div>
+            ) : null}
+            <input
+              ref={fileInputRef}
+              id="images"
+              name="images"
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp,image/avif"
+              onChange={handleImageChange}
+            />
+            <span className="field-hint">Hasta {MAX_IMAGES} imágenes. JPG, PNG, WEBP o AVIF. Máximo 5 MB por imagen. Puedes seleccionar varias y quitar alguna antes de guardar.</span>
+            {picked.length > 0 && (
+              <div className="admin-upload-list" aria-label="Imágenes seleccionadas">
+                {picked.map((item, index) => (
+                  <div key={item.id} className="admin-upload-list__item">
+                    <img src={item.preview} alt="" className="admin-upload-list__thumb" />
+                    <div className="admin-upload-list__meta">
+                      <span className="admin-upload-list__name">{item.file.name}</span>
+                      <span className="admin-upload-list__size">{(item.file.size / (1024 * 1024)).toFixed(2)} MB{index === 0 ? " · Principal" : ""}</span>
+                    </div>
+                    <button type="button" className="admin-icon-btn admin-icon-btn--danger" aria-label={`Quitar ${item.file.name}`} onClick={() => removePicked(item.id)}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {err.image && <span className="field-error">{err.image}</span>}
+          </div>
+        )}
         <div className="field">
           <label htmlFor="imageAlt">Texto alternativo de imagen</label>
           <input id="imageAlt" name="imageAlt" defaultValue={v.imageAlt} />
+          <span className="field-hint">Se usa como texto base para las imágenes del producto.</span>
         </div>
         <button type="submit" className="btn btn--primary" disabled={isPending}>
           {isPending ? "Guardando…" : submitLabel}

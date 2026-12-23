@@ -8,11 +8,6 @@ export type ProductCategoryId =
   | "piezas-decorativas"
   | "crochet-macramer";
 
-export type ColorOption = {
-  name: string;
-  hex: string;
-};
-
 export type ProductCategory = {
   id: ProductCategoryId;
   slug: string;
@@ -20,6 +15,13 @@ export type ProductCategory = {
   line: LineKey;
   description: string;
   pattern: string;
+};
+
+export type ProductImage = {
+  id: string;
+  url: string;
+  alt: string;
+  sortOrder: number;
 };
 
 export type Product = {
@@ -30,10 +32,10 @@ export type Product = {
   name: string;
   description: string;
   materials: string[];
-  availableColors: ColorOption[];
   priceCop: number;
   image: string | null;
   imageAlt: string;
+  images: ProductImage[];
   status: "active" | "draft" | "archived";
 };
 
@@ -52,7 +54,6 @@ export type ProductWithStock = Product & {
 export type CartLineInput = {
   productId: string;
   quantity: number;
-  color?: string;
 };
 
 export type CartItem = CartLineInput & {

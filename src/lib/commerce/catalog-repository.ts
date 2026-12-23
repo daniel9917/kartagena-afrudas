@@ -6,9 +6,9 @@ import {
 } from "@/lib/commerce/mock-data";
 import { loadInventorySafe } from "@/lib/commerce/inventory";
 import type { CatalogRepository } from "@/lib/commerce/repository";
-import type { ColorOption, Product, ProductWithStock } from "@/lib/commerce/types";
+import type { Product, ProductWithStock } from "@/lib/commerce/types";
 
-function mapDbProduct(row: {
+type ProductRow = {
   id: string;
   slug: string;
   line: string;
@@ -16,12 +16,23 @@ function mapDbProduct(row: {
   name: string;
   description: string;
   materials: string[];
-  availableColors: unknown;
   priceCop: number;
   imageUrl: string | null;
   imageAlt: string;
   status: string;
-}): Product {
+  images?: { id: string; url: string; alt: string; sortOrder: number }[];
+};
+
+function mapDbProduct(row: ProductRow): Product {
+  const images = [...(row.images ?? [])]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((image) => ({
+      id: image.id,
+      url: image.url,
+      alt: image.alt || row.imageAlt || row.name,
+      sortOrder: image.sortOrder,
+    }));
+  const primary = images[0];
   return {
     id: row.id,
     slug: row.slug,
@@ -30,10 +41,10 @@ function mapDbProduct(row: {
     name: row.name,
     description: row.description,
     materials: row.materials,
-    availableColors: Array.isArray(row.availableColors) ? (row.availableColors as ColorOption[]) : [],
     priceCop: row.priceCop,
-    image: row.imageUrl,
-    imageAlt: row.imageAlt,
+    image: primary?.url ?? row.imageUrl,
+    imageAlt: primary?.alt ?? row.imageAlt,
+    images,
     status: row.status as Product["status"],
   };
 }
@@ -59,6 +70,7 @@ export const catalogRepository: CatalogRepository = {
             ...(filters?.line ? { line: filters.line } : {}),
             ...(filters?.categoryId ? { categoryId: filters.categoryId } : {}),
           },
+          include: { images: { orderBy: { sortOrder: "asc" } } },
           orderBy: { createdAt: "asc" },
         });
         if (rows.length > 0 || process.env.NODE_ENV !== "test") {
@@ -82,7 +94,10 @@ export const catalogRepository: CatalogRepository = {
 
     if (isDatabaseConfigured()) {
       try {
-        const row = await prisma.product.findFirst({ where: { slug, status: "active" } });
+        const row = await prisma.product.findFirst({
+          where: { slug, status: "active" },
+          include: { images: { orderBy: { sortOrder: "asc" } } },
+        });
         if (row) return withStock(mapDbProduct(row), inventory);
       } catch {
         // fall through

@@ -14,6 +14,20 @@ export type HomeLineConfig = {
   imageAlt: string;
 };
 
+export type ServiceVideoConfig = {
+  id: string;
+  kind: "upload" | "youtube" | "tiktok";
+  url: string;
+  youtubeId: string | null;
+  title: string;
+};
+
+export type ServiceImageConfig = {
+  id: string;
+  url: string;
+  alt: string;
+};
+
 export type ServiceConfig = {
   id: string;
   title: string;
@@ -21,6 +35,8 @@ export type ServiceConfig = {
   imageUrl: string;
   imageAlt: string;
   hasCustomImage: boolean;
+  images: ServiceImageConfig[];
+  videos: ServiceVideoConfig[];
 };
 
 export type TeamMemberConfig = {
@@ -52,6 +68,8 @@ function fallbackServices(): ServiceConfig[] {
     imageUrl: DEFAULT_IMAGE_FALLBACK,
     imageAlt: title,
     hasCustomImage: false,
+    images: [],
+    videos: [],
   }));
 }
 
@@ -96,18 +114,38 @@ export async function getServices(): Promise<ServiceConfig[]> {
   if (!isDatabaseConfigured()) return fallbackServices();
   try {
     const rows = await prisma.service.findMany({
-      select: { id: true, title: true, shortDescription: true, imageId: true, imageAlt: true },
+      select: {
+        id: true,
+        title: true,
+        shortDescription: true,
+        imageId: true,
+        imageAlt: true,
+        images: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, alt: true } },
+        videos: { orderBy: { sortOrder: "asc" }, select: { id: true, kind: true, url: true, youtubeId: true, title: true } },
+      },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     });
     if (rows.length === 0) return fallbackServices();
-    return rows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      shortDescription: row.shortDescription,
-      imageUrl: siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK,
-      imageAlt: row.imageAlt || row.title,
-      hasCustomImage: Boolean(row.imageId),
-    }));
+    return rows.map((row) => {
+      const images = row.images.map((image) => ({ id: image.id, url: image.url, alt: image.alt || row.title }));
+      const cover = images[0]?.url ?? siteImageUrl(row.imageId) ?? DEFAULT_IMAGE_FALLBACK;
+      return {
+        id: row.id,
+        title: row.title,
+        shortDescription: row.shortDescription,
+        imageUrl: cover,
+        imageAlt: images[0]?.alt || row.imageAlt || row.title,
+        hasCustomImage: images.length > 0 || Boolean(row.imageId),
+        images,
+        videos: row.videos.map((video) => ({
+          id: video.id,
+          kind: video.kind === "youtube" ? "youtube" : video.kind === "tiktok" ? "tiktok" : "upload",
+          url: video.url,
+          youtubeId: video.youtubeId ?? null,
+          title: video.title || row.title,
+        })),
+      };
+    });
   } catch {
     return fallbackServices();
   }

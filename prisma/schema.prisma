@@ -79,7 +79,6 @@ model Product {
   name            String
   description     String
   materials       String[]
-  availableColors Json
   priceCop        Int
   imageUrl        String?
   imageAlt        String
@@ -88,9 +87,23 @@ model Product {
   updatedAt       DateTime      @updatedAt
 
   inventoryItem InventoryItem?
+  images        ProductImage[]
 
   @@index([line, status])
   @@index([categoryId])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
 }
 
 model Order {
@@ -127,7 +140,6 @@ model OrderItem {
   orderId      String
   productId    String
   name         String
-  color        String?
   quantity     Int
   unitPriceCop Int
   lineTotalCop Int
@@ -201,9 +213,39 @@ model Service {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  image SiteImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  image  SiteImage?     @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  images ServiceImage[]
+  videos ServiceVideo[]
 
   @@index([sortOrder, createdAt])
+}
+
+model ServiceImage {
+  id        String   @id @default(cuid())
+  serviceId String
+  url       String
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, sortOrder])
+}
+
+model ServiceVideo {
+  id        String   @id @default(cuid())
+  serviceId String
+  kind      String
+  url       String
+  youtubeId String?
+  title     String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, sortOrder])
 }
 
 model TeamMember {

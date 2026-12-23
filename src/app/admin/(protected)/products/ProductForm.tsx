@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { productCategories } from "@/lib/commerce/mock-data";
-import { formatColors } from "@/lib/admin/validation";
 import type { ProductActionState } from "@/lib/admin/products";
 import { AdminDialog } from "@/components/admin/AdminDialog";
 
@@ -13,7 +12,6 @@ type ProductInitial = {
   categoryId: string;
   description: string;
   materials: string[];
-  availableColors: { name: string; hex: string }[];
   priceCop: number;
   stock: number;
   status: string;
@@ -23,9 +21,10 @@ type ProductInitial = {
 
 const empty: ProductInitial = {
   name: "", slug: "", categoryId: "bolsos-mochilas", description: "", materials: [],
-  availableColors: [], priceCop: 0, stock: 0, status: "active", imageUrl: null, imageAlt: "",
+  priceCop: 0, stock: 0, status: "active", imageUrl: null, imageAlt: "",
 };
 
+const DEFAULT_IMAGE_FALLBACK = "/assets/img/image-fallback.svg";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_MB = 5;
 
@@ -50,6 +49,7 @@ export function ProductForm({
 }) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastHandledMessageRef = useRef<string | null>(null);
   const v = { ...empty, ...initial };
@@ -65,13 +65,23 @@ export function ProductForm({
     }
   }, [state]);
 
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
     if (!file) return;
     if (file.size > MAX_IMAGE_BYTES) {
       event.target.value = "";
       setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
+      return;
     }
+    setPreviewUrl(URL.createObjectURL(file));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -79,13 +89,17 @@ export function ProductForm({
     if (file && file.size > MAX_IMAGE_BYTES) {
       event.preventDefault();
       fileInputRef.current!.value = "";
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+      }
       setDialog({ title: "Imagen demasiado grande", message: imageSizeMessage(file) });
     }
   }
 
   return (
     <>
-      <form action={formAction} onSubmit={handleSubmit} className="form-grid" style={{ marginTop: "1rem", maxWidth: 820 }}>
+      <form action={formAction} onSubmit={handleSubmit} className="form-grid" style={{ marginTop: "1rem" }}>
         {state && !state.ok && <p className="checkout-error" role="alert">{state.message}</p>}
         <div className="form-grid form-grid--two">
           <div className="field">
@@ -126,10 +140,6 @@ export function ProductForm({
           <input id="materials" name="materials" defaultValue={v.materials.join(", ")} required />
           {err.materials && <span className="field-error">{err.materials}</span>}
         </div>
-        <div className="field">
-          <label htmlFor="availableColors">Colores (formato Nombre:#hex, separados por coma)</label>
-          <input id="availableColors" name="availableColors" defaultValue={formatColors(v.availableColors)} placeholder="Terracota:#b55a2a, Crema:#f3e3d0" />
-        </div>
         <div className="form-grid form-grid--two">
           <div className="field">
             <label htmlFor="priceCop">Precio (COP)</label>
@@ -144,6 +154,18 @@ export function ProductForm({
         </div>
         <div className="field">
           <label htmlFor="image">Imagen del producto {v.imageUrl ? "(deja vacío para conservar la actual)" : ""}</label>
+          <div className="product-form-preview">
+            <img
+              src={previewUrl || v.imageUrl || DEFAULT_IMAGE_FALLBACK}
+              alt={v.imageAlt || v.name || "Imagen del producto"}
+              className="product-form-preview__img"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.src.endsWith(DEFAULT_IMAGE_FALLBACK)) return;
+                img.src = DEFAULT_IMAGE_FALLBACK;
+              }}
+            />
+          </div>
           <input
             ref={fileInputRef}
             id="image"
@@ -153,7 +175,6 @@ export function ProductForm({
             onChange={handleImageChange}
           />
           <span className="field-hint">Formato JPG, PNG, WEBP o AVIF. Tamaño máximo: 5 MB.</span>
-          {v.imageUrl && <p className="field-hint">Imagen actual: {v.imageUrl}</p>}
           {err.image && <span className="field-error">{err.image}</span>}
         </div>
         <div className="field">

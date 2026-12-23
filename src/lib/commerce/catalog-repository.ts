@@ -6,7 +6,7 @@ import {
 } from "@/lib/commerce/mock-data";
 import { loadInventorySafe } from "@/lib/commerce/inventory";
 import type { CatalogRepository } from "@/lib/commerce/repository";
-import type { ColorOption, Product, ProductWithStock } from "@/lib/commerce/types";
+import type { Product, ProductWithStock } from "@/lib/commerce/types";
 
 function mapDbProduct(row: {
   id: string;
@@ -16,7 +16,6 @@ function mapDbProduct(row: {
   name: string;
   description: string;
   materials: string[];
-  availableColors: unknown;
   priceCop: number;
   imageUrl: string | null;
   imageAlt: string;
@@ -30,7 +29,6 @@ function mapDbProduct(row: {
     name: row.name,
     description: row.description,
     materials: row.materials,
-    availableColors: Array.isArray(row.availableColors) ? (row.availableColors as ColorOption[]) : [],
     priceCop: row.priceCop,
     image: row.imageUrl,
     imageAlt: row.imageAlt,

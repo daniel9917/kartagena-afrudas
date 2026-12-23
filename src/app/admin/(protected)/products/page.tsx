@@ -2,13 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { formatCop } from "@/lib/format";
+import { requireUser } from "@/lib/auth/guards";
+import { ProductRowActions } from "@/components/admin/ProductRowActions";
 
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ user?: string }> };
 
 export default async function AdminProductsPage({ searchParams }: Props) {
-  const { user } = await searchParams;
+  const [{ user }, currentUser] = await Promise.all([
+    searchParams,
+    requireUser(),
+  ]);
   const products = await prisma.product.findMany({
     include: { inventoryItem: true },
     orderBy: [{ updatedAt: "desc" }],
@@ -54,7 +59,11 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                 <td data-label="Stock">{p.inventoryItem?.quantityAvailable ?? 0}</td>
                 <td data-label="Estado">{p.status}</td>
                 <td data-label="Acción" className="admin-table__action">
-                  <Link className="btn btn--secondary btn--sm" href={`/admin/products/${p.id}`}>Editar</Link>
+                  <ProductRowActions
+                    productId={p.id}
+                    productName={p.name}
+                    canDelete={currentUser.role === "ADMIN"}
+                  />
                 </td>
               </tr>
             ))}

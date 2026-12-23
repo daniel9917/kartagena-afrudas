@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { requireAdminOrMod } from "@/lib/auth/guards";
+import { requireAdmin, requireAdminOrMod } from "@/lib/auth/guards";
 import {
-  parseColors,
   parseMaterials,
   slugify,
   validateProductInput,
@@ -35,13 +34,12 @@ function parseProductForm(formData: FormData) {
   const categoryId = asString(formData, "categoryId");
   const description = asString(formData, "description");
   const materials = parseMaterials(asString(formData, "materials"));
-  const availableColors = parseColors(asString(formData, "availableColors"));
   const priceCop = Number(asString(formData, "priceCop"));
   const stock = Number(asString(formData, "stock"));
   const status = asString(formData, "status") || "active";
   const imageAlt = asString(formData, "imageAlt") || name;
   const imageFile = formData.get("image");
-  return { name, slug, categoryId, description, materials, availableColors, priceCop, stock, status, imageAlt, imageFile };
+  return { name, slug, categoryId, description, materials, priceCop, stock, status, imageAlt, imageFile };
 }
 
 function revalidateCatalog() {
@@ -84,7 +82,6 @@ export async function createProductAction(
           name: parsed.name,
           description: parsed.description,
           materials: parsed.materials,
-          availableColors: parsed.availableColors.length > 0 ? parsed.availableColors : Prisma.JsonNull,
           priceCop: parsed.priceCop,
           imageUrl,
           imageAlt: parsed.imageAlt,
@@ -105,6 +102,36 @@ export async function createProductAction(
 
   revalidateCatalog();
   redirect("/admin/products");
+}
+
+export async function deleteProductAction(
+  productId: string,
+): Promise<{ ok: boolean; message: string }> {
+  await requireAdmin();
+  if (!productId) return { ok: false, message: "Producto inválido." };
+
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { imageUrl: true },
+  });
+  if (!product) return { ok: false, message: "El producto ya no existe." };
+
+  try {
+    await prisma.product.delete({ where: { id: productId } });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      return { ok: false, message: "El producto ya no existe." };
+    }
+    return { ok: false, message: "No se pudo eliminar el producto." };
+  }
+
+  await deleteStoredObjectByUrl(product.imageUrl).catch(() => {});
+
+  revalidateCatalog();
+  return { ok: true, message: "Producto eliminado." };
 }
 
 export async function updateProductAction(
@@ -145,7 +172,6 @@ export async function updateProductAction(
           name: parsed.name,
           description: parsed.description,
           materials: parsed.materials,
-          availableColors: parsed.availableColors.length > 0 ? parsed.availableColors : Prisma.JsonNull,
           priceCop: parsed.priceCop,
           imageAlt: parsed.imageAlt,
           status: parsed.status as "active" | "draft" | "archived",

@@ -27,11 +27,7 @@ export function CheckoutForm() {
 
   const errors = state && !state.ok ? state.fieldErrors ?? {} : {};
   const cartPayload = JSON.stringify(
-    items.map(({ productId, quantity, color }) => ({
-      productId,
-      quantity,
-      color,
-    })),
+    items.map(({ productId, quantity }) => ({ productId, quantity })),
   );
 
   return (

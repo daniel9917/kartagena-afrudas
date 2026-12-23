@@ -79,7 +79,6 @@ model Product {
   name            String
   description     String
   materials       String[]
-  availableColors Json
   priceCop        Int
   imageUrl        String?
   imageAlt        String
@@ -127,7 +126,6 @@ model OrderItem {
   orderId      String
   productId    String
   name         String
-  color        String?
   quantity     Int
   unitPriceCop Int
   lineTotalCop Int

@@ -34,23 +34,6 @@ export function parseMaterials(value: string) {
     .filter(Boolean);
 }
 
-export function parseColors(value: string) {
-  // format: "Nombre:#hex, Nombre:#hex"
-  return value
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => {
-      const [name, hex] = part.split(":").map((s) => s.trim());
-      return { name: name ?? "", hex: hex ?? "" };
-    })
-    .filter((c) => c.name && /^#[0-9a-fA-F]{6}$/.test(c.hex));
-}
-
-export function formatColors(colors: { name: string; hex: string }[]) {
-  return colors.map((c) => `${c.name}:${c.hex}`).join(", ");
-}
-
 export function validateProductInput(input: {
   name: string;
   slug: string;

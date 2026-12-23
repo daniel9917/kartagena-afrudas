@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { CartItem, ProductWithStock } from "@/lib/commerce/types";
 
-const STORAGE_KEY = "ka-cart-v1";
+const STORAGE_KEY = "ka-cart-v2";
 
 type CartContextValue = {
   items: CartItem[];
@@ -19,9 +19,9 @@ type CartContextValue = {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (product: ProductWithStock, quantity: number, color?: string) => void;
+  addItem: (product: ProductWithStock, quantity: number) => void;
   setQuantity: (productId: string, quantity: number) => void;
-  removeItem: (productId: string, color?: string) => void;
+  removeItem: (productId: string) => void;
   clear: () => void;
 };
 
@@ -37,8 +37,7 @@ function isCartItem(value: unknown): value is CartItem {
     Number.isInteger(item.priceCop) &&
     Number.isInteger(item.maxQuantity) &&
     Number.isInteger(item.quantity) &&
-    (item.image === null || typeof item.image === "string") &&
-    (item.color === undefined || typeof item.color === "string")
+    (item.image === null || typeof item.image === "string")
   );
 }
 
@@ -73,14 +72,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   const addItem = useCallback(
-    (product: ProductWithStock, quantity: number, color?: string) => {
+    (product: ProductWithStock, quantity: number) => {
       if (!product.inStock) return;
       const safeQuantity = Math.max(1, Math.min(quantity, product.stock));
 
       setItems((current) => {
-        const index = current.findIndex(
-          (item) => item.productId === product.id && item.color === color,
-        );
+        const index = current.findIndex((item) => item.productId === product.id);
         if (index === -1) {
           return [
             ...current,
@@ -92,7 +89,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               priceCop: product.priceCop,
               maxQuantity: product.stock,
               quantity: safeQuantity,
-              color,
             },
           ];
         }
@@ -124,12 +120,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const removeItem = useCallback((productId: string, color?: string) => {
-    setItems((current) =>
-      current.filter(
-        (item) => !(item.productId === productId && item.color === color),
-      ),
-    );
+  const removeItem = useCallback((productId: string) => {
+    setItems((current) => current.filter((item) => item.productId !== productId));
   }, []);
 
   const clear = useCallback(() => {

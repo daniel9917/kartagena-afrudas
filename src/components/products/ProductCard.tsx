@@ -16,7 +16,6 @@ type ProductCardProps = {
 export function ProductCard({ product, categoryName, pattern }: ProductCardProps) {
   const { addItem } = useCart();
   const [quantity, setQuantity] = useState(1);
-  const [color, setColor] = useState(product.availableColors[0]?.name ?? "");
   const [justAdded, setJustAdded] = useState(false);
 
   useEffect(() => {
@@ -48,25 +47,6 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
           <strong>Materiales:</strong> {product.materials.join(", ")}
         </p>
 
-        <div
-          className="product-card__colors"
-          role="group"
-          aria-label={`Colores disponibles para ${product.name}`}
-        >
-          {product.availableColors.map((option) => (
-            <button
-              key={option.name}
-              type="button"
-              className="color-swatch"
-              style={{ backgroundColor: option.hex }}
-              aria-label={option.name}
-              aria-pressed={color === option.name}
-              title={option.name}
-              onClick={() => setColor(option.name)}
-            />
-          ))}
-        </div>
-
         <p className="product-card__stock">
           {product.inStock ? `${product.stock} disponibles` : "Agotado"}
         </p>
@@ -85,7 +65,7 @@ export function ProductCard({ product, categoryName, pattern }: ProductCardProps
               className="btn btn--primary btn--block"
               aria-label={`Agregar ${quantity} ${product.name} al carrito`}
               onClick={() => {
-                addItem(product, quantity, color || undefined);
+                addItem(product, quantity);
                 setJustAdded(true);
               }}
             >

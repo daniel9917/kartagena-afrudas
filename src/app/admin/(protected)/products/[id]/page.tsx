@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ProductForm } from "../ProductForm";
 import { updateProductAction } from "@/lib/admin/products";
-import type { ColorOption } from "@/lib/commerce/types";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -15,9 +14,6 @@ export default async function EditProductPage({ params }: Props) {
   if (!product) notFound();
 
   const action = updateProductAction.bind(null, product.id);
-  const colors = Array.isArray(product.availableColors)
-    ? (product.availableColors as ColorOption[])
-    : [];
 
   return (
     <div>
@@ -33,7 +29,6 @@ export default async function EditProductPage({ params }: Props) {
           categoryId: product.categoryId,
           description: product.description,
           materials: product.materials,
-          availableColors: colors,
           priceCop: product.priceCop,
           stock: product.inventoryItem?.quantityAvailable ?? 0,
           status: product.status,

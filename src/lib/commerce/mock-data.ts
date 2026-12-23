@@ -66,11 +66,6 @@ export const mockProducts: Product[] = [
     description:
       "Mochila de hombro tejida a mano con tirantes reforzados y cierre de botón.",
     materials: ["Algodón", "Cuerina vegana", "Botón de coco"],
-    availableColors: [
-      { name: "Terracota", hex: "#b55a2a" },
-      { name: "Crema", hex: "#f3e3d0" },
-      { name: "Espresso", hex: "#3b2313" },
-    ],
     priceCop: 185000,
     image: null,
     imageAlt: "Mochila tejida Sabana",
@@ -85,10 +80,6 @@ export const mockProducts: Product[] = [
     description:
       "Bolso de crochet con base firme, forro interior y asa trenzada.",
     materials: ["Hilo de algodón", "Forro de lino", "Cuerina vegana"],
-    availableColors: [
-      { name: "Ocre", hex: "#d49a3a" },
-      { name: "Verde salvia", hex: "#c7cebe" },
-    ],
     priceCop: 142000,
     image: null,
     imageAlt: "Bolso crochet Ancora",
@@ -103,10 +94,6 @@ export const mockProducts: Product[] = [
     description:
       "Chaqueta ligera de punto con calado abierto y terminaciones manuales.",
     materials: ["Algodón reciclado", "Lino"],
-    availableColors: [
-      { name: "Crema", hex: "#f3e3d0" },
-      { name: "Terracota", hex: "#b55a2a" },
-    ],
     priceCop: 320000,
     image: null,
     imageAlt: "Chaqueta tejida Raíz",
@@ -121,11 +108,6 @@ export const mockProducts: Product[] = [
     description:
       "Top de punto elástico con espalda abierta y lazo ajustable.",
     materials: ["Algodón", "Elástano"],
-    availableColors: [
-      { name: "Azul profundo", hex: "#28435d" },
-      { name: "Coral", hex: "#d66a4b" },
-      { name: "Negro", hex: "#211a16" },
-    ],
     priceCop: 118000,
     image: null,
     imageAlt: "Top de punto Caribe",
@@ -140,10 +122,6 @@ export const mockProducts: Product[] = [
     description:
       "Cinturón anudado a mano con broche metálico y ajuste sin tallaje fijo.",
     materials: ["Cuerda de algodón", "Broche de latón"],
-    availableColors: [
-      { name: "Natural", hex: "#d8c4a6" },
-      { name: "Espresso", hex: "#3b2313" },
-    ],
     priceCop: 76000,
     image: null,
     imageAlt: "Cinturón macramé Onda",
@@ -158,11 +136,6 @@ export const mockProducts: Product[] = [
     description:
       "Par de aretes ligeros tejidos en mini crochet con cierre hipoalergénico.",
     materials: ["Hilo de algodón", "Cierre hipoalergénico"],
-    availableColors: [
-      { name: "Amarillo", hex: "#e0aa3a" },
-      { name: "Terracota", hex: "#b55a2a" },
-      { name: "Crema", hex: "#f3e3d0" },
-    ],
     priceCop: 48000,
     image: null,
     imageAlt: "Arete tejido Solar",
@@ -177,11 +150,6 @@ export const mockProducts: Product[] = [
     description:
       "Turbante tejido con caída suave y detalle frontal inspirado en las trenzas.",
     materials: ["Viscosa", "Algodón"],
-    availableColors: [
-      { name: "Azul profundo", hex: "#28435d" },
-      { name: "Crema", hex: "#f3e3d0" },
-      { name: "Verde salvia", hex: "#c7cebe" },
-    ],
     priceCop: 92000,
     image: null,
     imageAlt: "Turbante trenzado Mar",
@@ -196,10 +164,6 @@ export const mockProducts: Product[] = [
     description:
       "Turbante de punto elástico con textura irregular y terminación cosida a mano.",
     materials: ["Algodón", "Modal"],
-    availableColors: [
-      { name: "Arena", hex: "#c2a47f" },
-      { name: "Espresso", hex: "#3b2313" },
-    ],
     priceCop: 88000,
     image: null,
     imageAlt: "Turbante tejido Duna",
@@ -214,10 +178,6 @@ export const mockProducts: Product[] = [
     description:
       "Mantel decorativo de macramé con flecos largos y patrón geométrico.",
     materials: ["Algodón", "Flecos de yute"],
-    availableColors: [
-      { name: "Natural", hex: "#d8c4a6" },
-      { name: "Crema", hex: "#f3e3d0" },
-    ],
     priceCop: 265000,
     image: null,
     imageAlt: "Mantel macramé Raíces",
@@ -232,11 +192,6 @@ export const mockProducts: Product[] = [
     description:
       "Panel textil para pared trenzado a mano con soporte de madera.",
     materials: ["Hilo de algodón", "Madera de guayacán"],
-    availableColors: [
-      { name: "Terracota", hex: "#b55a2a" },
-      { name: "Ocre", hex: "#d49a3a" },
-      { name: "Verde salvia", hex: "#c7cebe" },
-    ],
     priceCop: 310000,
     image: null,
     imageAlt: "Panel textil Memoria",
@@ -251,11 +206,6 @@ export const mockProducts: Product[] = [
     description:
       "Bolsa pequeña de crochet con motivo floral y asa larga tejida.",
     materials: ["Hilo de algodón", "Forro de satén"],
-    availableColors: [
-      { name: "Coral", hex: "#d66a4b" },
-      { name: "Amarillo", hex: "#e0aa3a" },
-      { name: "Crema", hex: "#f3e3d0" },
-    ],
     priceCop: 98000,
     image: null,
     imageAlt: "Bolsa crochet Flor",
@@ -270,10 +220,6 @@ export const mockProducts: Product[] = [
     description:
       "Suspensor de macramé para plantas con anillo metálico y nudos decorativos.",
     materials: ["Cuerda de algodón", "Anillo de acero"],
-    availableColors: [
-      { name: "Natural", hex: "#d8c4a6" },
-      { name: "Espresso", hex: "#3b2313" },
-    ],
     priceCop: 84000,
     image: null,
     imageAlt: "Suspensor macramé Luna",

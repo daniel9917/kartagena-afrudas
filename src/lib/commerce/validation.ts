@@ -29,13 +29,9 @@ export function parseCartLines(value: unknown): CartLineInput[] | null {
     if (!Number.isInteger(candidate.quantity) || (candidate.quantity as number) < 1) {
       return null;
     }
-    if (candidate.color !== undefined && typeof candidate.color !== "string") {
-      return null;
-    }
     lines.push({
       productId: candidate.productId,
       quantity: candidate.quantity as number,
-      color: candidate.color ? (candidate.color as string) : undefined,
     });
   }
 
@@ -86,13 +82,6 @@ export function validateCart(
       return { ok: false, message: "Uno de los productos ya no está disponible." };
     }
 
-    if (line.color && !product.availableColors.some((color) => color.name === line.color)) {
-      return {
-        ok: false,
-        message: `${product.name} no está disponible en el color seleccionado.`,
-      };
-    }
-
     const requested = (requestedByProduct.get(product.id) ?? 0) + line.quantity;
     const available = inventory.get(product.id)?.quantityAvailable ?? 0;
     if (requested > available) {
@@ -108,7 +97,6 @@ export function validateCart(
     pricedLines.push({
       productId: product.id,
       quantity: line.quantity,
-      color: line.color,
       name: product.name,
       unitPriceCop: product.priceCop,
       lineTotalCop: lineTotal,

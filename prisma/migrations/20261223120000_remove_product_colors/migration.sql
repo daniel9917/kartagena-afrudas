@@ -1,0 +1,2 @@
+ALTER TABLE "Product" DROP COLUMN IF EXISTS "availableColors";
+ALTER TABLE "OrderItem" DROP COLUMN IF EXISTS "color";

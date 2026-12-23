@@ -3,8 +3,6 @@ node_modules/
 out/
 .DS_Store
 *.log
-!.env.sandbox.example
-!.env.prod.example
 next-env.d.ts
 
 *.tsbuildinfo
@@ -14,3 +12,11 @@ next-env.d.ts
 /uploads
 /data/uploads
 .neon
+nocommit.env
+
+.env.local
+.env.prod
+.env.sandbox
+.env.prod.example
+.env.sandbox.example
+
